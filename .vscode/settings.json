@@ -1,0 +1,8 @@
+{
+	"oxc.path.oxlint": "./frontend/node_modules/oxlint/bin/oxlint",
+	"oxc.path.oxfmt": "./frontend/node_modules/oxfmt/bin/oxfmt",
+	"[javascript][javascriptreact][typescript][typescriptreact][json][jsonc][css]": {
+		"editor.defaultFormatter": "oxc.oxc-vscode",
+		"editor.formatOnSave": true
+	}
+}

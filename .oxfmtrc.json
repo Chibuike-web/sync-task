@@ -1,0 +1,20 @@
+{
+	"$schema": "./frontend/node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"printWidth": 100,
+	"singleQuote": false,
+	"jsxSingleQuote": false,
+	"trailingComma": "all",
+	"semi": true,
+	"endOfLine": "lf",
+	"ignorePatterns": [
+		"**/.next",
+		"**/out",
+		"**/build",
+		"**/next-env.d.ts",
+		"**/components/ui/dotm-*.tsx",
+		"**/lib/dotmatrix-core.tsx",
+		"**/lib/dotmatrix-hooks.ts",
+		"**/components/dotmatrix-loader.css"
+	]
+}

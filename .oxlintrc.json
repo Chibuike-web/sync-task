@@ -1,0 +1,48 @@
+{
+	"$schema": "./frontend/node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc", "react", "nextjs", "jsx-a11y", "vitest"],
+	"categories": {
+		"correctness": "error",
+		"suspicious": "warn"
+	},
+	"ignorePatterns": [
+		"**/.next",
+		"**/out",
+		"**/build",
+		"**/next-env.d.ts",
+		"**/components/ui/dotm-*.tsx",
+		"**/lib/dotmatrix-core.tsx",
+		"**/lib/dotmatrix-hooks.ts",
+		"stash/**"
+	],
+	"rules": {
+		"oxc/no-async-endpoint-handlers": "off",
+		"no-restricted-imports": [
+			"error",
+			{
+				"paths": [
+					{
+						"name": "react",
+						"importNames": ["useEffect"],
+						"message": "Use derived state, event handlers, a data-fetching library, or useMountEffect instead of useEffect."
+					}
+				]
+			}
+		],
+		"react/react-in-jsx-scope": "off"
+	},
+	"overrides": [
+		{
+			"files": ["**/components/ui/**"],
+			"rules": {
+				"no-restricted-imports": "off"
+			}
+		},
+		{
+			"files": ["**/components/ui/label.tsx"],
+			"rules": {
+				"jsx-a11y/label-has-associated-control": "off"
+			}
+		}
+	]
+}
