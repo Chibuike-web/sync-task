@@ -1,0 +1,445 @@
+"use client";
+
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { Check, Copy, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxList,
+	ComboboxTrigger,
+} from "@/components/ui/combobox";
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import type { Task } from "../lib/task";
+import {
+	dueDateOptions,
+	formatDate,
+	formatLongDate,
+	priorityOptions,
+	spanInDays,
+	statusOptions,
+} from "./task-meta";
+
+export const taskDetailsHandle = DialogPrimitive.createHandle<Task>();
+
+export function TaskDetailsDialog() {
+	return (
+		<DialogPrimitive.Root handle={taskDetailsHandle}>
+			{({ payload }) => payload && <TaskDetails key={payload.taskId} task={payload} />}
+		</DialogPrimitive.Root>
+	);
+}
+
+function TaskDetails({ task }: { task: Task }) {
+	const [name, setName] = useState(task.taskName);
+	const [description, setDescription] = useState(task.taskDescription);
+	const [status, setStatus] = useState(
+		statusOptions.find((option) => option.value === task.taskStatus) ?? statusOptions[0],
+	);
+	const [priority, setPriority] = useState(
+		priorityOptions.find((option) => option.value === task.taskPriority) ?? priorityOptions[0],
+	);
+	const [dueOptions] = useState(dueDateOptions);
+	const [dueDate, setDueDate] = useState<(typeof dueOptions)[number] | null>(null);
+	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
+	const [isIdCopied, setIsIdCopied] = useState(false);
+	const popupRef = useRef<HTMLDivElement>(null);
+	const nameInputRef = useRef<HTMLInputElement>(null);
+
+	const due = dueDate?.date ?? task.taskDueDate;
+	const days = spanInDays(task.taskStartDate, due);
+	const started = status.value !== "not-started";
+	const completed = status.value === "completed";
+	const hasUnsavedChanges =
+		name !== task.taskName ||
+		description !== task.taskDescription ||
+		status.value !== task.taskStatus ||
+		priority.value !== task.taskPriority ||
+		due !== task.taskDueDate;
+
+	const startMs = Date.parse(`${task.taskStartDate}T00:00:00Z`);
+	const dueMs = Date.parse(`${due}T00:00:00Z`);
+	const todayMs = Date.parse(`${today}T00:00:00Z`);
+	const from = completed ? startMs : Math.min(startMs, todayMs);
+	const to = completed ? dueMs : Math.max(dueMs, todayMs);
+	const at = (ms: number) => ((ms - from) / Math.max(to - from, 1)) * 100;
+	const daysToStart = Math.round((startMs - todayMs) / 86_400_000);
+	const daysLeft = Math.round((dueMs - todayMs) / 86_400_000);
+	const overdue = !completed && daysLeft < 0;
+	const scheduleNote = completed
+		? "Completed"
+		: daysToStart > 0
+			? `Starts in ${daysToStart} ${daysToStart === 1 ? "day" : "days"}`
+			: daysLeft > 0
+				? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`
+				: daysLeft === 0
+					? "Due today"
+					: `Overdue by ${-daysLeft} ${daysLeft === -1 ? "day" : "days"}`;
+
+	const steps: {
+		label: string;
+		date?: string;
+		note: string;
+		state: "done" | "current" | "upcoming";
+	}[] = [
+		{ label: "Created", note: "Added to your tasks", state: "done" },
+		{
+			label: "Started",
+			date: started ? task.taskStartDate : undefined,
+			note: started
+				? "Work began on this task"
+				: `Planned for ${formatLongDate(task.taskStartDate)}`,
+			state: started ? "done" : "current",
+		},
+		{
+			label: "Completed",
+			note: completed ? "Marked as complete" : `Due ${formatLongDate(due)}`,
+			state: completed ? "done" : started ? "current" : "upcoming",
+		},
+	];
+
+	return (
+		<DialogContent
+			ref={popupRef}
+			className="max-w-3xl"
+			showCloseButton={false}
+			initialFocus={(openType) => (openType === "touch" ? popupRef.current : nameInputRef.current)}
+		>
+			<DialogHeader className="flex-row items-center justify-start gap-3 pr-2">
+				<DialogTitle>Task details</DialogTitle>
+				<span className="flex min-w-0 items-center gap-0.5 border border-stroke p-0.5 pl-1.5 text-xs text-sub">
+					<span className="max-w-24 truncate">#{task.taskId}</span>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label={isIdCopied ? "Task ID copied" : "Copy task ID"}
+						onClick={async () => {
+							try {
+								await navigator.clipboard.writeText(task.taskId);
+								setIsIdCopied(true);
+								setTimeout(() => setIsIdCopied(false), 2000);
+							} catch {
+								setIsIdCopied(false);
+							}
+						}}
+						className="size-5 text-soft"
+					>
+						{isIdCopied ? <Check className="size-3" /> : <Copy className="size-3" />}
+					</Button>
+				</span>
+				<output className="text-xs text-soft">{hasUnsavedChanges && "Unsaved changes"}</output>
+				<DialogClose
+					render={
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label="Close"
+							className="ml-auto text-sub"
+						/>
+					}
+				>
+					<X />
+				</DialogClose>
+			</DialogHeader>
+
+			<div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain sm:grid-cols-[minmax(0,1fr)_17rem] sm:grid-rows-[auto_1fr]">
+				<div className="px-5 pt-5 sm:col-start-1">
+					<input
+						ref={nameInputRef}
+						aria-label="Task name"
+						placeholder="Task name"
+						value={name}
+						onChange={(event) => setName(event.target.value)}
+						className="-mx-2 w-[calc(100%+1rem)] bg-transparent px-2 py-1 text-xl font-semibold tracking-tight text-foreground outline-none placeholder:text-faint hover:bg-canvas focus-visible:bg-canvas"
+					/>
+					<textarea
+						aria-label="Description"
+						placeholder="Add description…"
+						value={description}
+						onChange={(event) => setDescription(event.target.value)}
+						className="-mx-2 mt-0.5 block field-sizing-content min-h-12 w-[calc(100%+1rem)] resize-none bg-transparent px-2 py-1 text-sm leading-relaxed text-sub outline-none placeholder:text-faint hover:bg-canvas focus-visible:bg-canvas"
+					/>
+				</div>
+
+				<dl className="mt-5 grid grid-cols-[5.5rem_minmax(0,1fr)] content-start items-center gap-y-1 border-y border-stroke bg-raised px-5 py-3 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:border-y-0 sm:border-l sm:py-4">
+					<dt className="text-soft">Status</dt>
+					<dd className="flex h-8 items-center">
+						<Combobox
+							items={statusOptions}
+							value={status}
+							onValueChange={(option) => option && setStatus(option)}
+							autoHighlight
+						>
+							<ComboboxTrigger
+								aria-label="Status"
+								className={cn(
+									"flex h-8 items-center gap-2 px-2 text-sm text-foreground transition-[filter,scale] duration-150 ease-out hover:brightness-95 active:scale-[0.97] data-popup-open:brightness-95",
+									status.value === "not-started" && "bg-canvas [&>svg]:text-soft",
+									status.value === "in-progress" && "bg-info-surface [&>svg]:text-info",
+									status.value === "completed" && "bg-success-surface [&>svg]:text-success",
+								)}
+							>
+								<status.icon />
+								{status.label}
+							</ComboboxTrigger>
+							<ComboboxContent aria-label="Status">
+								<ComboboxInput placeholder="Change status to…" />
+								<ComboboxEmpty>No matches</ComboboxEmpty>
+								<ComboboxList>
+									{(option: typeof status) => (
+										<ComboboxItem key={option.value} value={option}>
+											<option.icon className="text-soft" />
+											{option.label}
+										</ComboboxItem>
+									)}
+								</ComboboxList>
+							</ComboboxContent>
+						</Combobox>
+					</dd>
+
+					<dt className="text-soft">Priority</dt>
+					<dd>
+						<Combobox
+							items={priorityOptions}
+							value={priority}
+							onValueChange={(option) => option && setPriority(option)}
+							autoHighlight
+						>
+							<ComboboxTrigger
+								aria-label="Priority"
+								className="flex h-8 items-center gap-2 px-2 text-sm text-foreground transition-[scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent"
+							>
+								<priority.icon className="text-soft" />
+								{priority.label}
+							</ComboboxTrigger>
+							<ComboboxContent aria-label="Priority">
+								<ComboboxInput placeholder="Set priority to…" />
+								<ComboboxEmpty>No matches</ComboboxEmpty>
+								<ComboboxList>
+									{(option: typeof priority) => (
+										<ComboboxItem key={option.value} value={option}>
+											<option.icon className="text-soft" />
+											{option.label}
+										</ComboboxItem>
+									)}
+								</ComboboxList>
+							</ComboboxContent>
+						</Combobox>
+					</dd>
+
+					<dt className="text-soft">Start date</dt>
+					<dd className="flex h-8 items-center px-2 text-foreground">
+						<time dateTime={task.taskStartDate}>{formatLongDate(task.taskStartDate)}</time>
+					</dd>
+
+					<dt className="text-soft">Due date</dt>
+					<dd>
+						<Combobox
+							items={dueOptions}
+							value={dueDate}
+							onValueChange={(option) => option && setDueDate(option)}
+							autoHighlight
+						>
+							<ComboboxTrigger
+								aria-label="Due date"
+								className={cn(
+									"tabular flex h-8 items-center px-2 text-left text-sm whitespace-nowrap text-foreground transition-[scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent",
+									overdue && "text-destructive",
+								)}
+							>
+								{formatLongDate(due)}
+							</ComboboxTrigger>
+							<ComboboxContent aria-label="Due date">
+								<ComboboxInput placeholder="Try: tomorrow, next week" />
+								<ComboboxEmpty>No matches</ComboboxEmpty>
+								<ComboboxList>
+									{(option: (typeof dueOptions)[number]) => (
+										<ComboboxItem key={option.value} value={option}>
+											<option.icon className="text-soft" />
+											<span className="flex-1 truncate">{option.label}</span>
+											{option.hint && <span className="text-xs text-soft">{option.hint}</span>}
+										</ComboboxItem>
+									)}
+								</ComboboxList>
+							</ComboboxContent>
+						</Combobox>
+					</dd>
+
+					<dt className="text-soft">Duration</dt>
+					<dd className="tabular flex h-8 items-center px-2 text-foreground">
+						{days} {days === 1 ? "day" : "days"}
+					</dd>
+				</dl>
+
+				<div className="px-5 pt-7 pb-6 sm:col-start-1">
+					<section aria-labelledby="schedule-heading">
+						<div className="flex items-baseline justify-between gap-4">
+							<h3 id="schedule-heading" className="font-medium text-foreground">
+								Schedule
+							</h3>
+							<p className={cn("tabular text-sub", overdue && "font-medium text-destructive")}>
+								{scheduleNote}
+							</p>
+						</div>
+						<div aria-hidden="true" className="relative mt-3 h-2 bg-canvas">
+							<span
+								className={cn(
+									"absolute inset-y-0 min-w-1 bg-stroke-strong",
+									completed && "bg-success",
+								)}
+								style={{ left: `${at(startMs)}%`, width: `${at(dueMs) - at(startMs)}%` }}
+							/>
+							{started && !completed && todayMs > startMs && (
+								<span
+									className="absolute inset-y-0 bg-primary"
+									style={{
+										left: `${at(startMs)}%`,
+										width: `${at(Math.min(todayMs, dueMs)) - at(startMs)}%`,
+									}}
+								/>
+							)}
+							{overdue && (
+								<span
+									className="absolute inset-y-0 right-0 bg-destructive/70"
+									style={{ left: `${at(dueMs)}%` }}
+								/>
+							)}
+							{!completed && (
+								<span
+									className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-foreground"
+									style={{ left: `${at(todayMs)}%` }}
+								/>
+							)}
+						</div>
+						<div className="mt-2 flex justify-between text-xs text-soft">
+							<span>
+								{!completed && todayMs < startMs ? "Today" : formatDate(task.taskStartDate)}
+							</span>
+							<span className="tabular">{overdue ? "Today" : formatDate(due)}</span>
+						</div>
+					</section>
+
+					<section aria-labelledby="activity-heading" className="mt-8">
+						<h3 id="activity-heading" className="font-medium text-foreground">
+							Activity
+						</h3>
+						<ol className="mt-3">
+							{steps.map((step, index) => (
+								<li key={step.label} className="relative flex gap-3 pb-4 last:pb-0">
+									{index < steps.length - 1 && (
+										<span
+											aria-hidden="true"
+											className={cn(
+												"absolute top-5.5 bottom-0.5 left-2 w-px -translate-x-1/2",
+												step.state === "done" ? "bg-foreground/60" : "bg-stroke-strong",
+											)}
+										/>
+									)}
+									<span
+										className={cn(
+											"mt-0.5 grid size-4 shrink-0 place-items-center rounded-full",
+											step.state === "done" && "bg-success",
+											step.state === "current" && "border-[1.5px] border-foreground",
+											step.state === "upcoming" && "border-[1.5px] border-stroke-strong",
+										)}
+									>
+										{step.state === "done" && (
+											<Check className="size-2.5 text-surface" strokeWidth={3} />
+										)}
+										{step.state === "current" && (
+											<span className="size-1.5 rounded-full bg-foreground" />
+										)}
+									</span>
+									<div className="min-w-0">
+										<p>
+											<span className="sr-only">
+												{step.state === "done" && "Done: "}
+												{step.state === "current" && "Current: "}
+												{step.state === "upcoming" && "Later: "}
+											</span>
+											<span
+												className={cn(
+													"font-medium",
+													step.state === "upcoming" ? "text-sub" : "text-foreground",
+												)}
+											>
+												{step.label}
+											</span>
+											{step.date && (
+												<span className="text-soft">
+													{" · "}
+													<time dateTime={step.date}>{formatLongDate(step.date)}</time>
+												</span>
+											)}
+										</p>
+										<p className="mt-0.5 text-soft">{step.note}</p>
+									</div>
+								</li>
+							))}
+						</ol>
+					</section>
+				</div>
+			</div>
+
+			<DialogFooter className="flex-row border-t border-stroke">
+				<Dialog>
+					<DialogTrigger
+						render={
+							<Button
+								variant="ghost"
+								className="mr-auto bg-danger-surface text-destructive hover:bg-danger-surface hover:text-destructive hover:brightness-95"
+							/>
+						}
+					>
+						Delete task
+					</DialogTrigger>
+					<DialogContent className="max-w-100" showCloseButton={false}>
+						<div className="px-5 pt-5">
+							<DialogTitle className="text-base">Delete task?</DialogTitle>
+							<DialogDescription className="mt-2 leading-relaxed">
+								“{task.taskName}” will be permanently deleted. This can’t be undone.
+							</DialogDescription>
+						</div>
+						<DialogFooter className="flex-row justify-end px-5 pb-5">
+							<DialogClose render={<Button variant="secondary">Cancel</Button>} />
+							<Button variant="destructive">Delete task</Button>
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
+				<Button
+					variant="secondary"
+					disabled={!hasUnsavedChanges}
+					onClick={() => {
+						setName(task.taskName);
+						setDescription(task.taskDescription);
+						setStatus(
+							statusOptions.find((option) => option.value === task.taskStatus) ?? statusOptions[0],
+						);
+						setPriority(
+							priorityOptions.find((option) => option.value === task.taskPriority) ??
+								priorityOptions[0],
+						);
+						setDueDate(null);
+					}}
+				>
+					Discard
+				</Button>
+				<Button disabled={!hasUnsavedChanges}>Save changes</Button>
+			</DialogFooter>
+		</DialogContent>
+	);
+}

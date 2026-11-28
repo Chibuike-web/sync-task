@@ -1,75 +1,106 @@
-import Header from "@/header/header";
-import Tasks from "@/tasks/tasks";
-import TasksTabContent from "@/tasks/tasks-tabs-content";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus } from "lucide-react";
-import CreateTaskModal from "@/tasks/components/create-task-modal";
-import RootLayout from "@/components/auth/auth-layout";
+import { CircleCheck, CircleDashed, CircleDashedCheck, LayoutList } from "lucide-react";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { Header, HeaderSkeleton } from "@/components/header";
+import Overview from "@/components/overview";
+import TaskList from "@/components/task-list";
+import { fetchUser } from "@/lib/api/fetch-user";
+import { getSession } from "@/lib/api/get-session";
+import { sampleTasks } from "@/lib/task";
+import { cn } from "@/lib/utils";
 
-export default async function Home({ params }: { params: { userId: string } }) {
+export default function Workspace({ params }: Pick<PageProps<"/[userId]">, "params">) {
 	return (
-		<RootLayout params={params}>
-			<Header />
-			<Tasks params={params}>
-				<main className="flex flex-col items-start gap-y-6 max-w-[700px] mx-auto mt-10 px-6 xl:px-0">
-					<Dialog>
-						<DialogTrigger
-							id="create-task-description"
-							className="text-[16px] flex gap-2 bg-foreground h-10 px-4 text-white items-center justify-center rounded-[10px]"
-						>
-							<Plus className="w-5 h-5" />
-							<span>Create Task</span>
-						</DialogTrigger>
-						<CreateTaskModal />
-					</Dialog>
-
-					<Tabs defaultValue="all" className="w-full">
-						<TabsList className="w-full overflow-x-auto flex">
-							<TabsTrigger value="all" className="shrink-0">
-								All
-							</TabsTrigger>
-							<TabsTrigger value="not started" className="shrink-0">
-								Not Started
-							</TabsTrigger>
-							<TabsTrigger value="started" className="shrink-0">
-								Started
-							</TabsTrigger>
-							<TabsTrigger value="completed" className="shrink-0">
-								Completed
-							</TabsTrigger>
-						</TabsList>
-						<TasksTabContent />
-					</Tabs>
-				</main>
-			</Tasks>
-		</RootLayout>
+		<div className="min-h-screen bg-surface">
+			<Suspense fallback={<WorkspaceSkeleton />}>
+				<AuthenticatedWorkspace params={params} />
+			</Suspense>
+		</div>
 	);
 }
 
-function TasksLoadingSkeleton() {
+async function AuthenticatedWorkspace({ params }: Pick<PageProps<"/[userId]">, "params">) {
+	const { userId } = await params;
+	const session = await getSession(userId);
+	if (!session) redirect("/sign-in");
+
+	const user = await fetchUser(userId, session);
+	if (!user) redirect("/sign-in");
+
+	const displayName = user.name.trim() || user.email;
+	const initials = initialsOf(user.name) || user.email.slice(0, 1).toUpperCase();
+
 	return (
-		<main className="flex flex-col items-start gap-y-6 max-w-[700px] mx-auto mt-10 px-6 xl:px-0">
-			{/* Create Task Button */}
-			<div className="h-10 w-32 bg-gray-200 rounded-[10px] animate-pulse" />
-
-			{/* Tabs */}
-			<div className="flex gap-3 w-full overflow-x-auto">
-				<div className="h-8 w-20 bg-gray-200 rounded animate-pulse" />
-				<div className="h-8 w-24 bg-gray-200 rounded animate-pulse" />
-				<div className="h-8 w-20 bg-gray-200 rounded animate-pulse" />
-				<div className="h-8 w-28 bg-gray-200 rounded animate-pulse" />
-			</div>
-
-			{/* Task Items */}
-			<div className="flex flex-col gap-4 w-full">
-				{Array.from({ length: 3 }).map((_, i) => (
-					<div
-						key={i}
-						className="bg-gray-200 border rounded-xl h-[88px] p-4 w-full animate-pulse"
-					/>
-				))}
-			</div>
-		</main>
+		<>
+			<Header displayName={displayName} user={user} initials={initials} />
+			<main className="mx-auto max-w-5xl px-6 pt-8 pb-16">
+				<h1 className="sr-only">Workspace</h1>
+				<Overview tasks={sampleTasks} />
+				<div className="mt-14">
+					<TaskList tasks={sampleTasks} />
+				</div>
+			</main>
+		</>
 	);
+}
+
+function WorkspaceSkeleton() {
+	return (
+		<>
+			<HeaderSkeleton />
+			<main
+				className="mx-auto max-w-5xl px-6 pt-8 pb-16"
+				aria-busy="true"
+				aria-label="Loading workspace"
+			>
+				<h2 className="text-base font-medium text-foreground">Overview</h2>
+				<p className="mt-1 text-sub">See a quick summary of your tasks, progress, and workload</p>
+				<div className="mt-4 grid grid-cols-1 border border-stroke sm:grid-cols-2 lg:grid-cols-4">
+					{[
+						{ label: "Total tasks", icon: LayoutList },
+						{ label: "Not started", icon: CircleDashed },
+						{ label: "In progress", icon: CircleDashedCheck },
+						{ label: "Completed", icon: CircleCheck },
+					].map(({ label, icon: Icon }, index) => (
+						<div
+							key={label}
+							className={cn(
+								"flex flex-col border-stroke p-4",
+								index > 0 && "border-t",
+								index === 1 && "sm:border-t-0 sm:border-l",
+								index === 2 && "lg:border-t-0 lg:border-l",
+								index === 3 && "sm:border-l lg:border-t-0",
+							)}
+						>
+							<div className="flex items-center justify-between gap-2 font-medium text-foreground">
+								{label}
+								<Icon className="size-4 text-sub" />
+							</div>
+							<span className="mt-2 block h-8 w-10 animate-pulse bg-canvas" />
+							<span className="mt-3 block h-4 w-24 animate-pulse bg-canvas" />
+						</div>
+					))}
+				</div>
+				<h2 className="mt-14 text-base font-medium text-foreground">Tasks</h2>
+				<p className="mt-1 text-sub">
+					View, organize, and keep track of everything you need to get done
+				</p>
+				<div className="mt-6 space-y-2">
+					{[1, 2, 3, 4, 5].map((row) => (
+						<span key={row} className="block h-9 animate-pulse bg-canvas" />
+					))}
+				</div>
+			</main>
+		</>
+	);
+}
+
+function initialsOf(name: string) {
+	return name
+		.trim()
+		.split(/\s+/)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((part) => part[0]?.toUpperCase())
+		.join("");
 }
