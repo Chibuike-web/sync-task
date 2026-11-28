@@ -1,15 +1,16 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { startTransition, useState } from "react";
+import { useForm } from "react-hook-form";
+import { PendingDots } from "@/components/pending-dots";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, X } from "lucide-react";
 import { useToggleVisibility } from "@/lib/hooks/use-toggle-visibility";
-import { authSchema, FormData } from "@/lib/schemas/auth-schema";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { authSchema, type FormData } from "@/lib/schemas/auth-schema";
 
 export default function SignUpClient() {
 	const {
@@ -26,159 +27,171 @@ export default function SignUpClient() {
 	const onSubmit = async (data: FormData) => {
 		setSignUpError("");
 		try {
-			const res = await fetch("http://localhost:3222/sign-up", {
+			const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/sign-up`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(data),
 			});
 
-			const resData = await res.json();
-			if (!res.ok) {
-				if (res.status === 400) {
-					const error = resData.error;
-					setSignUpError(error);
-				} else if (res.status === 409) {
-					const error = resData.error;
-					setSignUpError(error);
+			const responseData = await response.json();
+			if (!response.ok) {
+				if (response.status === 400) {
+					setSignUpError(responseData.error);
+				} else if (response.status === 409) {
+					setSignUpError(responseData.error);
 					setTimeout(() => {
 						router.push("/sign-in");
 						reset();
 					}, 1000);
 				} else {
-					setSignUpError(resData.error || "Something went wrong");
+					setSignUpError(
+						responseData.error || "Something went wrong on our end. Please try again.",
+					);
 				}
 				return;
 			}
 			router.push("/sign-in");
-			reset();
-		} catch (err) {
-			console.error("Issue registering user:", err);
-			setSignUpError("Something went wrong. Please try again.");
+			startTransition(() => {
+				reset();
+			});
+		} catch (error) {
+			console.error("Issue registering user:", error);
+			setSignUpError("Can't connect to SyncTask right now. Check your connection and try again.");
 		}
 	};
 
 	return (
 		<>
 			{signUpError && (
-				<div className="flex justify-between items-center gap-2 px-3 py-2 mb-4 bg-red-100 text-red-700 text-sm font-medium rounded-md border border-red-200 shadow-sm">
+				<div
+					role="alert"
+					className="mb-5 flex items-center justify-between gap-2 border border-danger/25 bg-danger-surface px-3 py-2.5 text-[13px] font-medium text-danger"
+				>
 					{signUpError}
-					<button type="button" onClick={() => setSignUpError("")} className="text-red-700">
-						<X size={20} />
+					<button
+						type="button"
+						aria-label="Dismiss error"
+						onClick={() => setSignUpError("")}
+						className="shrink-0 text-danger/70 outline-none hover:text-danger"
+					>
+						<X className="size-4" />
 					</button>
 				</div>
 			)}
-			<form onSubmit={handleSubmit(onSubmit)}>
-				<div className="flex gap-4 mb-6">
-					<div>
-						<Label htmlFor="email" className="mb-2 flex items-center justify-between">
-							First name
-							<span id="firstName-optional" className="text-[12px] text-foreground/40">
-								Optional
+			<form onSubmit={handleSubmit(onSubmit)} onChange={() => signUpError && setSignUpError("")}>
+				<div className="flex w-full gap-2 mb-6">
+					<div className="min-w-0 flex-1">
+						<div className="mb-2 flex items-center gap-1.5">
+							<Label htmlFor="firstName" className="mb-0">
+								First name
+							</Label>
+							<span id="firstName-optional" className="text-sm font-normal text-soft">
+								(optional)
 							</span>
-						</Label>
+						</div>
 						<Input
 							type="text"
 							id="firstName"
 							{...register("firstName")}
 							aria-describedby={errors.firstName ? "first-name-error" : "firstName-optional"}
 							aria-invalid={!!errors.firstName}
-							className="text-[14px] placeholder:text-[14px]"
 							placeholder="Enter your first name"
 						/>
 						{errors.firstName && (
-							<p id="first-name-error" className="text-red-500 text-[14px] mt-1">
+							<p id="first-name-error" className="mt-1.5 text-sm font-medium text-danger">
 								{errors.firstName.message}
 							</p>
 						)}
 					</div>
-					<div>
-						<Label htmlFor="email" className="mb-2 flex items-center justify-between">
-							Last name{" "}
-							<span id="lastName-optional" className="text-[12px] text-foreground/40">
-								Optional
+					<div className="min-w-0 flex-1">
+						<div className="mb-2 flex items-center gap-1.5">
+							<Label htmlFor="lastName" className="mb-0">
+								Last name
+							</Label>
+							<span id="lastName-optional" className="text-sm font-normal text-soft">
+								(optional)
 							</span>
-						</Label>
+						</div>
 						<Input
 							type="text"
 							id="lastName"
-							className="text-[14px] placeholder:text-[14px]"
 							placeholder="Enter your last name"
 							{...register("lastName")}
 							aria-describedby={errors.lastName ? "last-name-error" : "lastName-optional"}
 							aria-invalid={!!errors.lastName}
 						/>
 						{errors.lastName && (
-							<p id="last-name-error" className="text-red-500 text-[14px] mt-1">
+							<p id="last-name-error" className="mt-1.5 text-sm font-medium text-danger">
 								{errors.lastName.message}
 							</p>
 						)}
 					</div>
 				</div>
 				<div className="mb-6">
-					<Label htmlFor="email" className="mb-2">
-						Email
-					</Label>
+					<div className="mb-2 flex items-center gap-1.5">
+						<Label htmlFor="email" className="mb-0">
+							Email
+						</Label>
+						<span className="text-sm font-normal text-soft" aria-hidden="true">
+							(required)
+						</span>
+					</div>
 					<Input
 						type="email"
 						id="email"
 						{...register("email")}
-						className="text-[14px] placeholder:text-[14px]"
 						placeholder="you@example.com"
 						aria-invalid={!!errors.email}
 						aria-describedby="email-error"
 					/>
 					{errors.email && (
-						<p id="email-error" className="text-red-500 text-[14px] mt-1">
+						<p id="email-error" className="mt-1.5 text-sm font-medium text-danger">
 							{errors.email.message}
 						</p>
 					)}
 				</div>
 
 				<div className="mb-8 relative">
-					<Label htmlFor="password" className="mb-2">
-						Password
-					</Label>
+					<div className="mb-2 flex items-center gap-1.5">
+						<Label htmlFor="password" className="mb-0">
+							Password
+						</Label>
+						<span className="text-sm font-normal text-soft" aria-hidden="true">
+							(required)
+						</span>
+					</div>
 					<div className="relative">
 						<Input
 							type={toggleVisibility ? "text" : "password"}
 							id="password"
 							{...register("password")}
-							className="text-[14px] placeholder:text-[14px]"
 							placeholder="Enter your password"
 							aria-describedby="password-error"
 							aria-invalid={!!errors.password}
+							className="pr-10"
 						/>
 						<button
 							onClick={handleToggleVisibility}
 							type="button"
-							className="absolute right-2 top-1/2 -translate-y-1/2"
+							className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center text-soft outline-none hover:text-foreground focus-visible:text-foreground"
 							aria-label={toggleVisibility ? "Hide password" : "Show password"}
 							aria-pressed={toggleVisibility}
 						>
-							{toggleVisibility ? (
-								<EyeOff className="size-4" aria-hidden="true" />
-							) : (
-								<Eye className="size-4" aria-hidden="true" />
-							)}
+							{toggleVisibility ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
 						</button>
 					</div>
 
 					{errors.password && (
-						<p id="password-error" className="text-red-500 text-[14px] mt-1">
+						<p id="password-error" className="mt-1.5 text-sm font-medium text-danger">
 							{errors.password.message}
 						</p>
 					)}
 				</div>
 
-				<Button
-					className="w-full disabled:opacity-50 outline-2 outline-red-500"
-					type="submit"
-					disabled={isSubmitting}
-					aria-busy={isSubmitting}
-				>
+				<Button className="w-full" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
 					{isSubmitting ? (
-						<span className="flex items-center gap-2">
-							<div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+						<span className="flex items-center gap-2" aria-live="polite">
+							<PendingDots />
 							Signing up...
 						</span>
 					) : (

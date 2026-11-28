@@ -1,27 +1,19 @@
-import { cacheLife } from "next/cache";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { cacheLife, cacheTag } from "next/cache";
 
-export const fetchUser = async (id?: string) => {
-	"use cache: private";
-	if (!id) redirect("/sign-in");
+export type User = { id: string; name: string; email: string };
 
-	const cookieStore = await cookies();
-	const cookieName = `token_tasks_${id}`;
-
-	const cookie = cookieStore.get(cookieName);
-	if (!cookie) return redirect("/sign-in");
-	return cachedUser(cookieName, cookie);
-};
-
-async function cachedUser(cookieName: string, cookie: { value: string }) {
+export async function fetchUser(userId: string, session: string): Promise<User | null> {
 	"use cache";
-	const res = await fetch("http://localhost:3222/user", {
+	cacheLife("max");
+	cacheTag(`user:${userId}`);
+
+	const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user`, {
 		method: "GET",
-		headers: { Cookie: `${cookieName}=${cookie.value}` },
+		headers: { Cookie: `token_tasks_${userId}=${session}` },
 	});
 
-	if (!res.ok) return null;
+	if (response.status === 401 || response.status === 404) return null;
+	if (!response.ok) throw new Error(`Failed to load user (${response.status})`);
 
-	return res.json();
+	return response.json();
 }

@@ -1,15 +1,16 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { startTransition, useState } from "react";
+import { useForm } from "react-hook-form";
+import { PendingDots } from "@/components/pending-dots";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, X } from "lucide-react";
 import { useToggleVisibility } from "@/lib/hooks/use-toggle-visibility";
-import { authSchema, FormData } from "@/lib/schemas/auth-schema";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { authSchema, type FormData } from "@/lib/schemas/auth-schema";
 
 export default function SignInClient() {
 	const {
@@ -25,104 +26,115 @@ export default function SignInClient() {
 	const onSubmit = async (data: FormData) => {
 		setSignInError("");
 		try {
-			const res = await fetch("http://localhost:3222/sign-in", {
+			const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/sign-in`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(data),
 				credentials: "include",
 			});
 
-			const resData = await res.json();
-			if (!res.ok) {
-				setSignInError(resData.error);
+			const responseData = await response.json();
+			if (!response.ok) {
+				setSignInError(responseData.error);
 				return;
 			}
-			router.refresh();
-			router.push(`/${resData.id}`);
-			reset();
-		} catch (err) {
-			console.error("Issue authenticating user", err);
-			setSignInError("Something went wrong. Please try again.");
+			router.replace(`/${responseData.id}`);
+
+			startTransition(() => {
+				router.refresh();
+				reset();
+			});
+		} catch (error) {
+			console.error("Issue authenticating user", error);
+			setSignInError("Can't connect to SyncTask right now. Check your connection and try again.");
 		}
 	};
 
 	return (
 		<>
 			{signInError && (
-				<div className="flex justify-between items-center gap-2 px-3 py-2 mb-4 bg-red-100 text-red-700 text-sm font-medium rounded-md border border-red-200 shadow-sm">
+				<div
+					role="alert"
+					className="mb-5 flex items-center justify-between gap-2 border border-danger/25 bg-danger-surface px-3 py-2.5 text-[13px] font-medium text-danger"
+				>
 					{signInError}
-					<button type="button" onClick={() => setSignInError("")} className="text-red-700">
-						<X size={20} />
+					<button
+						type="button"
+						aria-label="Dismiss error"
+						onClick={() => setSignInError("")}
+						className="shrink-0 text-danger/70 outline-none hover:text-danger"
+					>
+						<X className="size-4" />
 					</button>
 				</div>
 			)}
-			<form onSubmit={handleSubmit(onSubmit)}>
+			<form onSubmit={handleSubmit(onSubmit)} onChange={() => signInError && setSignInError("")}>
 				<div className="mb-4">
-					<Label htmlFor="email" className="mb-2">
-						Email
-					</Label>
+					<div className="mb-2 flex items-center gap-1.5">
+						<Label htmlFor="email" className="mb-0">
+							Email
+						</Label>
+						<span className="text-sm font-normal text-soft" aria-hidden="true">
+							(required)
+						</span>
+					</div>
 					<Input
 						type="email"
 						id="email"
 						{...register("email")}
-						className="text-[14px] placeholder:text-[14px]"
 						placeholder="you@example.com"
 						aria-describedby="email-error"
 						aria-invalid={!!errors.email}
 					/>
 					{errors.email && (
-						<p id="email-error" className="text-red-500 text-[14px] mt-1">
+						<p id="email-error" className="mt-1.5 text-sm font-medium text-danger">
 							{errors.email.message}
 						</p>
 					)}
 				</div>
 
 				<div className="mb-8 relative">
-					<Label htmlFor="password" className="mb-2">
-						Password
-					</Label>
+					<div className="mb-2 flex items-center gap-1.5">
+						<Label htmlFor="password" className="mb-0">
+							Password
+						</Label>
+						<span className="text-sm font-normal text-soft" aria-hidden="true">
+							(required)
+						</span>
+					</div>
 					<div className="relative">
 						<Input
 							type={toggleVisibility ? "text" : "password"}
 							id="password"
 							{...register("password")}
-							className="text-[14px] placeholder:text-[14px]"
 							placeholder="Enter your password"
 							aria-describedby="password-error"
 							aria-invalid={!!errors.password}
-							aria-label={toggleVisibility ? "Hide password" : "Show password"}
-							aria-pressed={toggleVisibility}
+							className="pr-10"
 						/>
 						<button
 							onClick={handleToggleVisibility}
 							type="button"
-							className="absolute right-2 top-1/2 -translate-y-1/2"
+							aria-label={toggleVisibility ? "Hide password" : "Show password"}
+							aria-pressed={toggleVisibility}
+							className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center text-soft outline-none hover:text-foreground focus-visible:text-foreground"
 						>
-							{toggleVisibility ? (
-								<EyeOff className="size-4" aria-hidden="true" />
-							) : (
-								<Eye className="size-4" aria-hidden="true" />
-							)}
+							{toggleVisibility ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
 						</button>
 					</div>
 
 					{errors.password && (
-						<p id="password-error" className="text-red-500 text-[14px] mt-1">
+						<p id="password-error" className="mt-1.5 text-sm font-medium text-danger">
 							{errors.password.message}
 						</p>
 					)}
 				</div>
 
-				<Button
-					className="w-full disabled:opacity-50 cursor-pointer"
-					type="submit"
-					disabled={isSubmitting}
-					aria-busy={isSubmitting}
-				>
+				<Button className="w-full" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
 					{isSubmitting ? (
 						<span className="flex items-center gap-2" aria-live="polite">
-							<div className="w-4 h-4 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
-							Signing in ...
+							<PendingDots />
+							Signing in…
 						</span>
 					) : (
 						"Sign in"
