@@ -3,5 +3,5 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 
 import * as schema from "./schema";
 
-const sqlite = new Database("./tasks/tasks.db");
+export const sqlite = new Database(process.env.DATABASE_PATH ?? "./tasks/tasks.db");
 export const db = drizzle(sqlite, { schema });

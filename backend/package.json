@@ -6,12 +6,11 @@
 		"dev": "tsx watch src/server.ts",
 		"build": "tsc",
 		"start": "node dist/server.js",
+		"test": "bun test __tests__/auth.test.ts",
 		"lint": "tsc --noEmit",
-		"db:generate:todos": "drizzle-kit generate --config=drizzle.config.todos.ts",
-		"db:push:todos": "drizzle-kit push --config=drizzle.config.todos.ts",
-		"db:migrate:todos": "bun db:generate:todos && bun db:push:todos --config=drizzle.config.todos.ts",
 		"db:generate:tasks": "drizzle-kit generate --config=drizzle.config.tasks.ts",
 		"db:push:tasks": "drizzle-kit push --config=drizzle.config.tasks.ts",
+		"db:studio:tasks": "drizzle-kit studio --config=drizzle.config.tasks.ts",
 		"db:migrate:tasks": "bun db:generate:tasks && bun db:push:tasks --config=drizzle.config.tasks.ts"
 	},
 	"keywords": [],
@@ -19,25 +18,28 @@
 	"license": "ISC",
 	"dependencies": {
 		"bcrypt": "^6.0.0",
-		"better-sqlite3": "^12.4.1",
+		"better-sqlite3": "12.4.1",
 		"cookie-parser": "^1.4.7",
-		"cors": "^2.8.5",
-		"dotenv": "^17.2.3",
-		"drizzle-kit": "^0.31.6",
-		"drizzle-orm": "^0.44.7",
-		"express": "^5.1.0",
-		"jose": "^6.1.0",
-		"uuid": "^13.0.0",
-		"zod": "^4.1.12"
+		"cors": "^2.8.6",
+		"dotenv": "^17.4.2",
+		"drizzle-kit": "^0.31.10",
+		"drizzle-orm": "^0.45.2",
+		"express": "^5.2.1",
+		"jose": "^6.2.5",
+		"uuid": "^14.0.1",
+		"zod": "^4.4.3"
 	},
 	"devDependencies": {
 		"@types/bcrypt": "^6.0.0",
 		"@types/better-sqlite3": "^7.6.13",
+		"@types/bun": "^1.3.14",
 		"@types/cookie-parser": "^1.4.10",
 		"@types/cors": "^2.8.19",
-		"@types/express": "^5.0.5",
-		"@types/node": "^24.10.0",
-		"tsx": "^4.20.6",
-		"typescript": "^5.9.3"
+		"@types/express": "^5.0.6",
+		"@types/node": "^26.1.2",
+		"@types/supertest": "^7.2.1",
+		"supertest": "^7.2.2",
+		"tsx": "^4.23.1",
+		"typescript": "6.0.3"
 	}
 }

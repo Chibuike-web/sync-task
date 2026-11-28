@@ -1,26 +1,29 @@
-import { NextFunction, Request, Response } from "express";
+import { eq } from "drizzle-orm";
+import type { NextFunction, Request, Response } from "express";
 import { db } from "../../../tasks/lib";
 import { users } from "../../../tasks/lib/schema";
-import { eq } from "drizzle-orm";
 import { verifySessionToken } from "../lib/session";
 
 export async function middleware(
 	req: Request & { userId?: string },
 	res: Response,
-	next: NextFunction
+	next: NextFunction,
 ) {
 	try {
-		const cookieName = req.headers.cookie;
-		if (!cookieName) return res.status(401).json({ message: "No session found" });
+		const session = Object.entries(req.cookies ?? {}).find(([name]) =>
+			name.startsWith("token_tasks_"),
+		);
+		if (!session) return res.status(401).json({ message: "No session found" });
+		const [cookieName, token] = session;
 
-		const token = cookieName.split("=")[1];
-
-		if (!token) return res.status(401).json({ message: "Invalid session" });
+		if (typeof token !== "string" || !token) return res.status(401).json({ message: "Invalid session" });
 
 		const payload = await verifySessionToken(token);
 		const userId = payload.userId as string;
 
-		const user = db.select().from(users).where(eq(users.id, userId)).get();
+		const user = await db.query.users.findFirst({
+			where: eq(users.id, userId),
+		});
 		if (!user) {
 			res.clearCookie(cookieName);
 			return res.status(404).json({ error: "User not found", redirect: "/sign-up" });
