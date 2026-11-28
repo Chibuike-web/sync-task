@@ -1,21 +1,27 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
-import SWRProvider from "@/lib/swr-config";
 
-const geistSans = Geist({
-	variable: "--font-geist-sans",
-	subsets: ["latin"],
+const inter = localFont({
+	src: [
+		{ path: "./fonts/InterVariable.woff2", weight: "100 900", style: "normal" },
+		{ path: "./fonts/InterVariable-Italic.woff2", weight: "100 900", style: "italic" },
+	],
+	variable: "--font-inter",
+	display: "swap",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+	src: "./fonts/GeistMonoVariable.woff2",
+	weight: "100 900",
+	style: "normal",
 	variable: "--font-geist-mono",
-	subsets: ["latin"],
+	display: "swap",
 });
 
 export const metadata: Metadata = {
 	title: "SyncTask",
-	description: "Todo app that sync with your google calendar",
+	description: "Task manager designed to sync with Google Calendar",
 };
 
 export default function RootLayout({
@@ -24,10 +30,24 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="en">
-			<body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-				<SWRProvider>{children}</SWRProvider>
-			</body>
+		<html lang="en" suppressHydrationWarning>
+			<head>
+				<script
+					dangerouslySetInnerHTML={{
+						__html: `
+							const theme = localStorage.getItem("theme") ?? "system";
+							document.documentElement.dataset.theme = theme;
+							const shouldBeDark =
+								theme === "dark" ||
+								(theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+							if (shouldBeDark) {
+								document.documentElement.classList.add("dark");
+							}
+						`,
+					}}
+				/>
+			</head>
+			<body className={`${inter.variable} ${geistMono.variable} antialiased`}>{children}</body>
 		</html>
 	);
 }
