@@ -385,20 +385,20 @@ function TaskDetails({ task }: { task: Task }) {
 						render={
 							<Button
 								variant="ghost"
-								className="mr-auto bg-danger-surface text-destructive hover:bg-danger-surface hover:text-destructive hover:brightness-95"
+								className="mr-auto bg-danger/25 text-destructive hover:bg-danger/25 hover:text-destructive hover:brightness-95"
 							/>
 						}
 					>
 						Delete task
 					</DialogTrigger>
 					<DialogContent className="max-w-100" showCloseButton={false}>
-						<div className="px-5 pt-5">
+						<div className="p-5">
 							<DialogTitle className="text-base">Delete task?</DialogTitle>
-							<DialogDescription className="mt-2 leading-relaxed">
+							<DialogDescription className="mt-2 leading-normal">
 								“{task.taskName}” will be permanently deleted. This can’t be undone.
 							</DialogDescription>
 						</div>
-						<DialogFooter className="flex-row justify-end px-5 pb-5">
+						<DialogFooter className="flex-row justify-end">
 							<DialogClose render={<Button variant="secondary">Cancel</Button>} />
 							<Button variant="destructive">Delete task</Button>
 						</DialogFooter>
