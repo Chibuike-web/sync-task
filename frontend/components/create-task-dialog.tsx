@@ -2,7 +2,7 @@
 
 import { CalendarPlus, ChevronRight, Plus } from "lucide-react";
 import { useRef, useState } from "react";
-import { DateCalendar } from "@/components/date-calendar";
+import { DoubleDateCalendar } from "@/components/double-date-calendar";
 import { Button } from "@/components/ui/button";
 import {
 	Combobox,
@@ -170,7 +170,7 @@ function CreateTaskForm() {
 							<DialogTitle>Set due date</DialogTitle>
 						</DialogHeader>
 						<div className="min-h-0 overflow-y-auto overscroll-contain">
-							<DateCalendar
+							<DoubleDateCalendar
 								value={dueDate?.date ?? null}
 								onSelect={(date) => {
 									setDueDate(customDueDateOption(date));
