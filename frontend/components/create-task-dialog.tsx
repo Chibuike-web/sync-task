@@ -2,7 +2,6 @@
 
 import { CalendarPlus, ChevronRight, Plus } from "lucide-react";
 import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { DateCalendar } from "@/components/date-calendar";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,8 +43,8 @@ function CreateTaskForm() {
 	const [priority, setPriority] = useState(priorityOptions[0]);
 	const [dueOptions] = useState(dueDateOptions);
 	const [dueDate, setDueDate] = useState<(typeof dueOptions)[number] | null>(null);
-	const [isDueDateOpen, setIsDueDateOpen] = useState(false);
 	const [isCustomDateOpen, setIsCustomDateOpen] = useState(false);
+	const dueDateTriggerRef = useRef<HTMLButtonElement>(null);
 	const customDateRef = useRef<HTMLDivElement>(null);
 
 	return (
@@ -123,33 +122,25 @@ function CreateTaskForm() {
 				<Combobox
 					items={dueOptions}
 					value={dueDate}
-					onValueChange={(option, eventDetails) => {
+					onValueChange={(option) => {
 						if (option?.value === "custom") {
-							eventDetails.cancel();
-							flushSync(() => setIsCustomDateOpen(true));
-							customDateRef.current
-								?.querySelector<HTMLButtonElement>('table button[tabindex="0"]')
-								?.focus();
+							setIsCustomDateOpen(true);
 							return;
 						}
 						if (option) setDueDate(option);
-					}}
-					open={isDueDateOpen}
-					onOpenChange={(open) => {
-						setIsDueDateOpen(open);
-						if (!open) setIsCustomDateOpen(false);
 					}}
 					isItemEqualToValue={(item, value) => item.value === value.value}
 					autoHighlight
 				>
 					<ComboboxTrigger
+						ref={dueDateTriggerRef}
 						aria-label="Due date"
 						className="flex h-8 items-center gap-2 bg-canvas px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-accent hover:text-foreground active:scale-[0.97] data-popup-open:bg-accent data-popup-open:text-foreground"
 					>
 						<CalendarPlus />
 						{dueDate?.hint ?? "Set due date"}
 					</ComboboxTrigger>
-					<ComboboxContent aria-label="Due date" className="relative">
+					<ComboboxContent aria-label="Due date">
 						<ComboboxInput placeholder="Try: tomorrow, next week" />
 						<ComboboxEmpty>No matches</ComboboxEmpty>
 						<ComboboxList>
@@ -162,23 +153,33 @@ function CreateTaskForm() {
 								</ComboboxItem>
 							)}
 						</ComboboxList>
-						{isCustomDateOpen && (
-							<div
-								ref={customDateRef}
-								className="absolute top-9 left-full border border-stroke bg-surface shadow-lg"
-							>
-								<DateCalendar
-									value={dueDate?.date ?? null}
-									onSelect={(date) => {
-										setDueDate(customDueDateOption(date));
-										setIsDueDateOpen(false);
-										setIsCustomDateOpen(false);
-									}}
-								/>
-							</div>
-						)}
 					</ComboboxContent>
 				</Combobox>
+				<Dialog open={isCustomDateOpen} onOpenChange={setIsCustomDateOpen}>
+					<DialogContent
+						ref={customDateRef}
+						className="w-fit max-w-[calc(100vw-2rem)]"
+						initialFocus={() =>
+							customDateRef.current?.querySelector<HTMLButtonElement>(
+								'table button[tabindex="0"]',
+							) ?? null
+						}
+						finalFocus={dueDateTriggerRef}
+					>
+						<DialogHeader>
+							<DialogTitle>Set due date</DialogTitle>
+						</DialogHeader>
+						<div className="min-h-0 overflow-y-auto overscroll-contain">
+							<DateCalendar
+								value={dueDate?.date ?? null}
+								onSelect={(date) => {
+									setDueDate(customDueDateOption(date));
+									setIsCustomDateOpen(false);
+								}}
+							/>
+						</div>
+					</DialogContent>
+				</Dialog>
 			</div>
 
 			<DialogFooter className="flex-row justify-end pt-4.5">

@@ -72,7 +72,7 @@ export function dueDateOptions(): {
 
 export function customDueDateOption(date: string) {
 	return {
-		value: "custom",
+		value: date,
 		label: "Custom",
 		icon: Calendar,
 		hint: hintFormat.format(new Date(`${date}T00:00`)),
