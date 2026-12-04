@@ -26,7 +26,7 @@ export function Header({
 export function HeaderSkeleton() {
 	return (
 		<HeaderFrame>
-			<span className="size-9 animate-pulse bg-canvas" />
+			<span className="size-9 animate-pulse bg-highlight" />
 		</HeaderFrame>
 	);
 }

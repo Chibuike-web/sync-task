@@ -399,7 +399,7 @@ function TaskRow({
 			className={cn(
 				"group relative grid h-11 grid-cols-[1rem_auto_minmax(0,1fr)_3.25rem] items-center gap-x-4 px-3 hover:bg-canvas dark:hover:bg-highlight",
 				"sm:grid-cols-[1rem_6.5rem_2rem_4.75rem_minmax(0,1fr)_3.25rem_3.25rem] sm:gap-x-5",
-				selected && "bg-info-surface hover:bg-info-surface",
+				selected && "bg-active hover:bg-active",
 			)}
 		>
 			<label className="relative z-10 grid size-4 place-items-center">
