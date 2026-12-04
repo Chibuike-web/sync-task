@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { Check, Copy, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,7 +56,6 @@ function TaskDetails({ task }: { task: Task }) {
 	const [dueOptions] = useState(dueDateOptions);
 	const [dueDate, setDueDate] = useState<(typeof dueOptions)[number] | null>(null);
 	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
-	const [isIdCopied, setIsIdCopied] = useState(false);
 	const popupRef = useRef<HTMLDivElement>(null);
 	const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -121,26 +120,6 @@ function TaskDetails({ task }: { task: Task }) {
 		>
 			<DialogHeader className="flex-row items-center justify-start gap-3 pr-2">
 				<DialogTitle>Task details</DialogTitle>
-				<span className="flex min-w-0 items-center gap-0.5 border border-stroke p-0.5 pl-1.5 text-xs text-sub">
-					<span className="max-w-24 truncate">#{task.taskId}</span>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label={isIdCopied ? "Task ID copied" : "Copy task ID"}
-						onClick={async () => {
-							try {
-								await navigator.clipboard.writeText(task.taskId);
-								setIsIdCopied(true);
-								setTimeout(() => setIsIdCopied(false), 2000);
-							} catch {
-								setIsIdCopied(false);
-							}
-						}}
-						className="size-5 text-soft"
-					>
-						{isIdCopied ? <Check className="size-3" /> : <Copy className="size-3" />}
-					</Button>
-				</span>
 				<output className="text-xs text-soft">{hasUnsavedChanges && "Unsaved changes"}</output>
 				<DialogClose
 					render={
@@ -282,6 +261,11 @@ function TaskDetails({ task }: { task: Task }) {
 					<dt className="text-soft">Duration</dt>
 					<dd className="tabular flex h-8 items-center px-2 text-foreground">
 						{days} {days === 1 ? "day" : "days"}
+					</dd>
+
+					<dt className="text-soft">Task ID</dt>
+					<dd className="flex h-8 min-w-0 items-center px-2 text-foreground">
+						<span className="truncate">#{task.taskId}</span>
 					</dd>
 				</dl>
 
