@@ -102,7 +102,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 									variant="outline"
 									size="icon"
 									aria-label={filterCount ? `Filter tasks, ${filterCount} active` : "Filter tasks"}
-									className="relative text-sub data-popup-open:bg-canvas"
+									className="relative text-sub data-popup-open:bg-canvas dark:data-popup-open:bg-highlight"
 								/>
 							}
 						>
@@ -202,7 +202,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 									{statusFilter.length > 1 ? "is any of" : "is"}
 								</span>
 								<DropdownMenu>
-									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas">
+									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
 										<span className="sr-only">Edit status filter: </span>
 										{statusOptions
 											.filter((option) => statusFilter.includes(option.value))
@@ -232,7 +232,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 									type="button"
 									aria-label="Remove status filter"
 									onClick={() => setStatusFilter([])}
-									className="grid h-full w-7 shrink-0 cursor-pointer place-items-center text-soft outline-none hover:bg-canvas hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset"
+									className="grid h-full w-7 shrink-0 cursor-pointer place-items-center text-soft outline-none hover:bg-canvas dark:hover:bg-highlight hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset"
 								>
 									<X className="size-3.5" />
 								</button>
@@ -248,7 +248,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 									{priorityFilter.length > 1 ? "is any of" : "is"}
 								</span>
 								<DropdownMenu>
-									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas">
+									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
 										<span className="sr-only">Edit priority filter: </span>
 										{priorityOptions
 											.filter((option) => priorityFilter.includes(option.value))
@@ -278,7 +278,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 									type="button"
 									aria-label="Remove priority filter"
 									onClick={() => setPriorityFilter([])}
-									className="grid h-full w-7 shrink-0 cursor-pointer place-items-center text-soft outline-none hover:bg-canvas hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset"
+									className="grid h-full w-7 shrink-0 cursor-pointer place-items-center text-soft outline-none hover:bg-canvas dark:hover:bg-highlight hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset"
 								>
 									<X className="size-3.5" />
 								</button>
@@ -294,7 +294,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 									{dateFilter.length > 1 ? "is any of" : "is"}
 								</span>
 								<DropdownMenu>
-									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas">
+									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
 										<span className="sr-only">Edit dates filter: </span>
 										{dateFilterOptions
 											.filter((option) => dateFilter.includes(option.value))
@@ -324,7 +324,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 									type="button"
 									aria-label="Remove dates filter"
 									onClick={() => setDateFilter([])}
-									className="grid h-full w-7 shrink-0 cursor-pointer place-items-center text-soft outline-none hover:bg-canvas hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset"
+									className="grid h-full w-7 shrink-0 cursor-pointer place-items-center text-soft outline-none hover:bg-canvas dark:hover:bg-highlight hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset"
 								>
 									<X className="size-3.5" />
 								</button>
@@ -397,7 +397,7 @@ function TaskRow({
 	return (
 		<li
 			className={cn(
-				"group relative grid h-11 grid-cols-[1rem_auto_minmax(0,1fr)_3.25rem] items-center gap-x-4 px-3 hover:bg-canvas",
+				"group relative grid h-11 grid-cols-[1rem_auto_minmax(0,1fr)_3.25rem] items-center gap-x-4 px-3 hover:bg-canvas dark:hover:bg-highlight",
 				"sm:grid-cols-[1rem_6.5rem_2rem_4.75rem_minmax(0,1fr)_3.25rem_3.25rem] sm:gap-x-5",
 				selected && "bg-info-surface hover:bg-info-surface",
 			)}

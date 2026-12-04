@@ -143,14 +143,14 @@ function TaskDetails({ task }: { task: Task }) {
 						placeholder="Task name"
 						value={name}
 						onChange={(event) => setName(event.target.value)}
-						className="-mx-2 w-[calc(100%+1rem)] bg-transparent px-2 py-1 text-xl font-semibold tracking-tight text-foreground outline-none placeholder:text-faint hover:bg-canvas focus-visible:bg-canvas"
+						className="-mx-2 w-[calc(100%+1rem)] bg-transparent px-2 py-1 text-xl font-semibold tracking-tight text-foreground outline-none placeholder:text-faint hover:bg-canvas dark:hover:bg-highlight focus-visible:bg-canvas dark:focus-visible:bg-highlight"
 					/>
 					<textarea
 						aria-label="Description"
 						placeholder="Add description…"
 						value={description}
 						onChange={(event) => setDescription(event.target.value)}
-						className="-mx-2 mt-0.5 block field-sizing-content min-h-12 w-[calc(100%+1rem)] resize-none bg-transparent px-2 py-1 text-sm leading-relaxed text-sub outline-none placeholder:text-faint hover:bg-canvas focus-visible:bg-canvas"
+						className="-mx-2 mt-0.5 block field-sizing-content min-h-12 w-[calc(100%+1rem)] resize-none bg-transparent px-2 py-1 text-sm leading-relaxed text-sub outline-none placeholder:text-faint hover:bg-canvas dark:hover:bg-highlight focus-visible:bg-canvas dark:focus-visible:bg-highlight"
 					/>
 				</div>
 

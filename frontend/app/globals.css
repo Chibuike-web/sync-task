@@ -130,53 +130,54 @@
 }
 
 .dark {
-	--canvas: oklch(0.16 0.018 271);
-	--surface: oklch(0.207 0.019 269);
-	--raised: oklch(0.245 0.019 268);
-	--highlight: oklch(1 0 0 / 7%);
+	--canvas: #191919;
+	--surface: #202020;
+	--raised: #252525;
+	--highlight: rgb(255 255 255 / 5.5%);
 
-	--background: oklch(0.16 0.018 271);
-	--foreground: oklch(0.975 0.003 265);
-	--sub: oklch(0.72 0.02 262);
-	--soft: oklch(0.6 0.021 262);
-	--faint: oklch(0.5 0.021 262);
+	--background: #191919;
+	--foreground: #f0efed;
+	--sub: #d3d3d3;
+	--soft: #9b9b9b;
+	--faint: #7f7f7f;
 
-	--stroke: oklch(1 0 0 / 10%);
-	--stroke-strong: oklch(1 0 0 / 18%);
+	--stroke: #2e2e2e;
+	--stroke-strong: #373737;
 
-	--card: oklch(0.207 0.019 269);
-	--card-foreground: oklch(0.975 0.003 265);
-	--popover: oklch(0.207 0.019 269);
-	--popover-foreground: oklch(0.975 0.003 265);
+	--card: #202020;
+	--card-foreground: #f0efed;
+	--popover: #252525;
+	--popover-foreground: #f0efed;
 
-	--primary: oklch(0.65 0.194 267);
-	--primary-foreground: oklch(1 0 0);
+	--primary: #b5b3ad;
+	--primary-foreground: #000000;
 
-	--secondary: oklch(0.269 0.018 268);
-	--secondary-foreground: oklch(0.975 0.003 265);
-	--muted: oklch(0.269 0.018 268);
-	--muted-foreground: oklch(0.72 0.02 262);
-	--accent: oklch(0.269 0.018 268);
-	--accent-foreground: oklch(0.975 0.003 265);
+	--secondary: #2c2c2c;
+	--secondary-foreground: #f0efed;
+	--muted: #2c2c2c;
+	--muted-foreground: #9b9b9b;
+	--accent: var(--highlight);
+	--accent-foreground: #f0efed;
 
-	--success: oklch(0.77 0.16 152);
-	--success-surface: oklch(0.29 0.06 152);
-	--warning: oklch(0.77 0.14 62);
-	--warning-surface: oklch(0.3 0.06 55);
-	--danger: oklch(0.7 0.19 22.5);
-	--danger-surface: oklch(0.3 0.08 20);
-	--info: oklch(0.65 0.194 267);
-	--info-surface: oklch(0.29 0.08 267);
+	--success: #529e72;
+	--success-surface: #243d30;
+	--warning: #c77d48;
+	--warning-surface: #5c3b23;
+	--danger: #df5452;
+	--danger-surface: #522e2a;
+	--info: #b5b3ad;
+	--info-surface: rgb(181 179 173 / 14%);
 
-	--destructive: oklch(0.7 0.19 22.5);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.65 0.194 267);
+	--destructive: #df5452;
+	--border: #2e2e2e;
+	--input: #373737;
+	--ring: #b5b3ad;
 }
 
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
+		scrollbar-color: var(--stroke-strong) transparent;
 	}
 
 	body {
