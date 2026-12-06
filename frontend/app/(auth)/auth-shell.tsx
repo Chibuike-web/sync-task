@@ -39,7 +39,7 @@ export default function AuthShell({
 
 					<div className="my-6 flex items-center gap-3">
 						<span className="h-px w-full bg-stroke" />
-						<span className="text-xs font-medium uppercase tracking-[0.1em] text-soft">or</span>
+						<span className="text-xs font-medium text-soft">Or</span>
 						<span className="h-px w-full bg-stroke" />
 					</div>
 
