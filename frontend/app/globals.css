@@ -34,6 +34,12 @@
 	--color-danger-surface: var(--danger-surface);
 	--color-info: var(--info);
 	--color-info-surface: var(--info-surface);
+	--color-progress: var(--progress);
+	--color-progress-surface: var(--progress-surface);
+	--color-priority-urgent: var(--priority-urgent);
+	--color-priority-high: var(--priority-high);
+	--color-priority-medium: var(--priority-medium);
+	--color-priority-low: var(--priority-low);
 
 	--color-ring: var(--ring);
 	--color-input: var(--input);
@@ -124,6 +130,13 @@
 	--danger-surface: oklch(0.955 0.016 22);
 	--info: oklch(0.5 0.14 295);
 	--info-surface: oklch(0.957 0.015 295);
+	--progress: oklch(0.55 0.179 261);
+	--progress-surface: oklch(0.953 0.018 261);
+
+	--priority-urgent: oklch(0.598 0.195 28);
+	--priority-high: oklch(0.672 0.166 53);
+	--priority-medium: oklch(0.54 0.15 295);
+	--priority-low: oklch(0.619 0.104 182);
 
 	--destructive: oklch(0.569 0.149 28);
 	--border: oklch(0.92 0.004 286);
@@ -170,6 +183,13 @@
 	--danger-surface: oklch(0.294 0.037 25);
 	--info: oklch(0.76 0.1 295);
 	--info-surface: oklch(0.316 0.03 295);
+	--progress: oklch(0.704 0.133 260);
+	--progress-surface: oklch(0.287 0.047 265);
+
+	--priority-urgent: oklch(0.702 0.159 26);
+	--priority-high: oklch(0.776 0.139 62);
+	--priority-medium: oklch(0.697 0.133 296);
+	--priority-low: oklch(0.743 0.108 182);
 
 	--destructive: oklch(0.694 0.137 27);
 	--border: oklch(0.301 0.006 286);

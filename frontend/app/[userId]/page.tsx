@@ -57,11 +57,11 @@ function WorkspaceSkeleton() {
 				<p className="mt-1 text-sub">See a quick summary of your tasks, progress, and workload</p>
 				<div className="mt-4 grid grid-cols-1 border border-stroke sm:grid-cols-2 lg:grid-cols-4">
 					{[
-						{ label: "Total tasks", icon: LayoutList },
-						{ label: "Not started", icon: CircleDashed },
-						{ label: "In progress", icon: CircleDashedCheck },
-						{ label: "Completed", icon: CircleCheck },
-					].map(({ label, icon: Icon }, index) => (
+						{ label: "Total tasks", icon: LayoutList, color: "text-primary" },
+						{ label: "Not started", icon: CircleDashed, color: "text-soft" },
+						{ label: "In progress", icon: CircleDashedCheck, color: "text-progress" },
+						{ label: "Completed", icon: CircleCheck, color: "text-success" },
+					].map(({ label, icon: Icon, color }, index) => (
 						<div
 							key={label}
 							className={cn(
@@ -74,7 +74,7 @@ function WorkspaceSkeleton() {
 						>
 							<div className="flex items-center justify-between gap-2 font-medium text-foreground">
 								{label}
-								<Icon className="size-4 text-sub" />
+								<Icon className={cn("size-4", color)} />
 							</div>
 							<span className="mt-2 block h-8 w-10 animate-pulse bg-highlight" />
 							<span className="mt-3 block h-4 w-24 animate-pulse bg-highlight" />

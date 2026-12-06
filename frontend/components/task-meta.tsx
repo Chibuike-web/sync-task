@@ -11,17 +11,17 @@ import {
 } from "lucide-react";
 
 export const statusOptions = [
-	{ value: "not-started", label: "Not started", icon: CircleDashed },
-	{ value: "in-progress", label: "In progress", icon: CircleDashedCheck },
-	{ value: "completed", label: "Completed", icon: CircleCheck },
+	{ value: "not-started", label: "Not started", icon: CircleDashed, color: "text-soft" },
+	{ value: "in-progress", label: "In progress", icon: CircleDashedCheck, color: "text-progress" },
+	{ value: "completed", label: "Completed", icon: CircleCheck, color: "text-success" },
 ];
 
 export const priorityOptions = [
-	{ value: "none", label: "No priority", icon: CircleDashed },
-	{ value: "urgent", label: "Urgent", icon: SquareExclamationPoint },
-	{ value: "high", label: "High", icon: SignalHigh },
-	{ value: "medium", label: "Medium", icon: SignalMedium },
-	{ value: "low", label: "Low", icon: SignalLow },
+	{ value: "none", label: "No priority", icon: CircleDashed, color: "text-soft" },
+	{ value: "urgent", label: "Urgent", icon: SquareExclamationPoint, color: "text-priority-urgent" },
+	{ value: "high", label: "High", icon: SignalHigh, color: "text-priority-high" },
+	{ value: "medium", label: "Medium", icon: SignalMedium, color: "text-priority-medium" },
+	{ value: "low", label: "Low", icon: SignalLow, color: "text-priority-low" },
 ];
 
 const hintFormat = new Intl.DateTimeFormat("en-GB", {

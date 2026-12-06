@@ -167,12 +167,12 @@ function TaskDetails({ task }: { task: Task }) {
 								aria-label="Status"
 								className={cn(
 									"flex h-8 items-center gap-2 px-2 text-sm text-foreground transition-[filter,scale] duration-150 ease-out hover:brightness-95 active:scale-[0.97] data-popup-open:brightness-95",
-									status.value === "not-started" && "bg-canvas [&>svg]:text-soft",
-									status.value === "in-progress" && "bg-info-surface [&>svg]:text-info",
-									status.value === "completed" && "bg-success-surface [&>svg]:text-success",
+									status.value === "not-started" && "bg-canvas",
+									status.value === "in-progress" && "bg-progress-surface",
+									status.value === "completed" && "bg-success-surface",
 								)}
 							>
-								<status.icon />
+								<status.icon className={status.color} />
 								{status.label}
 							</ComboboxTrigger>
 							<ComboboxContent aria-label="Status">
@@ -181,7 +181,7 @@ function TaskDetails({ task }: { task: Task }) {
 								<ComboboxList>
 									{(option: typeof status) => (
 										<ComboboxItem key={option.value} value={option}>
-											<option.icon className="text-soft" />
+											<option.icon className={option.color} />
 											{option.label}
 										</ComboboxItem>
 									)}
@@ -202,7 +202,7 @@ function TaskDetails({ task }: { task: Task }) {
 								aria-label="Priority"
 								className="flex h-8 items-center gap-2 px-2 text-sm text-foreground transition-[scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent"
 							>
-								<priority.icon className="text-soft" />
+								<priority.icon className={priority.color} />
 								{priority.label}
 							</ComboboxTrigger>
 							<ComboboxContent aria-label="Priority">
@@ -211,7 +211,7 @@ function TaskDetails({ task }: { task: Task }) {
 								<ComboboxList>
 									{(option: typeof priority) => (
 										<ComboboxItem key={option.value} value={option}>
-											<option.icon className="text-soft" />
+											<option.icon className={option.color} />
 											{option.label}
 										</ComboboxItem>
 									)}

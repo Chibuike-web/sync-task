@@ -127,7 +127,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 												)
 											}
 										>
-											<option.icon />
+											<option.icon className={option.color} />
 											{option.label}
 										</DropdownMenuCheckboxItem>
 									))}
@@ -151,7 +151,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 												)
 											}
 										>
-											<option.icon />
+											<option.icon className={option.color} />
 											{option.label}
 										</DropdownMenuCheckboxItem>
 									))}
@@ -222,7 +222,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 													)
 												}
 											>
-												<option.icon />
+												<option.icon className={option.color} />
 												{option.label}
 											</DropdownMenuCheckboxItem>
 										))}
@@ -268,7 +268,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 													)
 												}
 											>
-												<option.icon />
+												<option.icon className={option.color} />
 												{option.label}
 											</DropdownMenuCheckboxItem>
 										))}
@@ -422,7 +422,7 @@ function TaskRow({
 			</label>
 
 			<span className="flex items-center gap-2 text-sub">
-				<StatusIcon className="size-4 shrink-0 text-soft" />
+				<StatusIcon className={cn("size-4 shrink-0", status.color)} />
 				<span className="truncate">{status.label}</span>
 			</span>
 
@@ -434,7 +434,7 @@ function TaskRow({
 			</span>
 
 			<span className="hidden items-center gap-2 text-sub sm:flex">
-				<PriorityIcon className="size-4 shrink-0 text-soft" />
+				<PriorityIcon className={cn("size-4 shrink-0", priority.color)} />
 				{priority.label}
 			</span>
 

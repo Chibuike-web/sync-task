@@ -77,7 +77,7 @@ function CreateTaskForm() {
 						aria-label="Status"
 						className="flex h-8 items-center gap-2 bg-canvas px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-accent hover:text-foreground active:scale-[0.97] data-popup-open:bg-accent data-popup-open:text-foreground"
 					>
-						<status.icon />
+						<status.icon className={status.color} />
 						{status.label}
 					</ComboboxTrigger>
 					<ComboboxContent aria-label="Status">
@@ -86,7 +86,7 @@ function CreateTaskForm() {
 						<ComboboxList>
 							{(option: typeof status) => (
 								<ComboboxItem key={option.value} value={option}>
-									<option.icon className="text-soft" />
+									<option.icon className={option.color} />
 									{option.label}
 								</ComboboxItem>
 							)}
@@ -103,7 +103,7 @@ function CreateTaskForm() {
 						aria-label="Priority"
 						className="flex h-8 items-center gap-2 bg-canvas px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-accent hover:text-foreground active:scale-[0.97] data-popup-open:bg-accent data-popup-open:text-foreground"
 					>
-						<priority.icon />
+						<priority.icon className={priority.color} />
 						{priority.label}
 					</ComboboxTrigger>
 					<ComboboxContent aria-label="Priority">
@@ -112,7 +112,7 @@ function CreateTaskForm() {
 						<ComboboxList>
 							{(option: typeof priority) => (
 								<ComboboxItem key={option.value} value={option}>
-									<option.icon className="text-soft" />
+									<option.icon className={option.color} />
 									{option.label}
 								</ComboboxItem>
 							)}
