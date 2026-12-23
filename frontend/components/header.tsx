@@ -4,21 +4,13 @@ import type { User } from "@/lib/api/fetch-user";
 import { AccountMenu } from "./account-menu";
 import { Button } from "./ui/button";
 
-export function Header({
-	displayName,
-	user,
-	initials,
-}: {
-	displayName: string;
-	user: User;
-	initials: string;
-}) {
+export function Header({ user }: { user: User }) {
 	return (
 		<HeaderFrame>
 			<Button variant="ghost" size="icon" aria-label="Notifications">
 				<Bell />
 			</Button>
-			<AccountMenu id={user.id} name={displayName} email={user.email} initials={initials} />
+			<AccountMenu user={user} />
 		</HeaderFrame>
 	);
 }
