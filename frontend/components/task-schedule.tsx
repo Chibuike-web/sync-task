@@ -28,6 +28,12 @@ function toIsoDate(ms: number) {
 	return new Date(ms).toISOString().slice(0, 10);
 }
 
+function formatTaskCount(count: number, emptyLabel: string) {
+	if (count === 0) return emptyLabel;
+	if (count === 1) return "1 task";
+	return `${count} tasks`;
+}
+
 export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 	const [range, setRange] = useState("daily");
 	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
@@ -108,10 +114,7 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 							const label = isWeekly
 								? `${formatDate(column.start)} to ${formatDate(column.end)}`
 								: dayFormat.format(new Date(column.start));
-							const count =
-								column.tasks.length === 0
-									? "No tasks"
-									: `${column.tasks.length} ${column.tasks.length === 1 ? "task" : "tasks"}`;
+							const count = formatTaskCount(column.tasks.length, "No tasks");
 							const breakdown = priorities
 								.map((priority) => ({
 									label: priority.label.toLowerCase(),
@@ -188,13 +191,13 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 				<div>
 					<dt>Due this week</dt>
 					<dd className="text-sm font-medium text-foreground">
-						{dueThisWeek === 0 ? "None" : `${dueThisWeek} ${dueThisWeek === 1 ? "task" : "tasks"}`}
+						{formatTaskCount(dueThisWeek, "None")}
 					</dd>
 				</div>
 				<div>
 					<dt>Overdue</dt>
 					<dd className={cn("text-sm font-medium text-foreground", overdue > 0 && "text-danger")}>
-						{overdue === 0 ? "None" : `${overdue} ${overdue === 1 ? "task" : "tasks"}`}
+						{formatTaskCount(overdue, "None")}
 					</dd>
 				</div>
 				<div>
