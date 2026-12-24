@@ -126,7 +126,7 @@
 	--success-surface: oklch(0.955 0.03 150);
 	--warning: oklch(0.62 0.14 70);
 	--warning-surface: oklch(0.96 0.035 80);
-	--danger: oklch(0.569 0.149 28);
+	--danger: oklch(0.505 0.141 28);
 	--danger-surface: oklch(0.955 0.016 22);
 	--info: oklch(0.5 0.14 295);
 	--info-surface: oklch(0.957 0.015 295);

@@ -25,13 +25,15 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { Task } from "../lib/task";
 import { TaskDetailsDialog, taskDetailsHandle } from "./task-details-dialog";
-import { formatDate, priorityOptions, spanInDays, statusOptions } from "./task-meta";
+import { formatDate, priorityOptions, statusOptions } from "./task-meta";
 
 const dateFilterOptions = [
 	{ value: "overdue", label: "Overdue" },
 	{ value: "this-week", label: "Due within a week" },
 	{ value: "later", label: "Due later" },
 ];
+
+const statusGroups = ["in-progress", "not-started", "completed"];
 
 export default function TaskList({ tasks }: { tasks: Task[] }) {
 	const [query, setQuery] = useState("");
@@ -73,18 +75,13 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 
 	return (
 		<section aria-labelledby="tasks-heading">
-			<div className="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<h2 id="tasks-heading" className="text-base font-medium text-foreground">
-						Tasks
-					</h2>
-					<p className="mt-1 text-sub">
-						View, organize, and keep track of everything you need to get done
-					</p>
-				</div>
+			<div className="flex flex-wrap items-center justify-between gap-4">
+				<h2 id="tasks-heading" className="text-base font-medium text-foreground">
+					Tasks
+				</h2>
 
 				<div className="flex w-full items-center gap-2 sm:w-auto">
-					<div className="relative flex-1 sm:w-96 sm:flex-none">
+					<div className="relative flex-1 sm:w-70 sm:flex-none">
 						<Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-soft" />
 						<Input
 							type="search"
@@ -102,7 +99,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 									variant="outline"
 									size="icon"
 									aria-label={filterCount ? `Filter tasks, ${filterCount} active` : "Filter tasks"}
-									className="relative text-sub data-popup-open:bg-canvas dark:data-popup-open:bg-highlight"
+									className="border-stroke-strong text-sub data-popup-open:bg-canvas dark:data-popup-open:bg-highlight"
 								/>
 							}
 						>
@@ -183,7 +180,12 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 							</DropdownMenuSub>
 						</DropdownMenuContent>
 					</DropdownMenu>
-					<Button variant="outline" size="icon" aria-label="View options" className="text-sub">
+					<Button
+						variant="outline"
+						size="icon"
+						aria-label="View options"
+						className="border-stroke-strong text-sub"
+					>
 						<SlidersHorizontal />
 					</Button>
 				</div>
@@ -347,17 +349,41 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 			)}
 
 			{visibleTasks.length > 0 ? (
-				<ul className="-mx-3 mt-6">
-					{visibleTasks.map((task) => (
-						<TaskRow
-							key={task.taskId}
-							task={task}
-							selected={selected.has(task.taskId)}
-							showCheckbox={isSelecting}
-							onToggle={() => toggleSelected(task.taskId)}
-						/>
-					))}
-				</ul>
+				<div className="mt-3 space-y-5">
+					{statusGroups.map((value) => {
+						const groupTasks = visibleTasks.filter((task) => task.taskStatus === value);
+						if (groupTasks.length === 0) return null;
+						const status =
+							statusOptions.find((option) => option.value === value) ?? statusOptions[0];
+
+						return (
+							<section key={status.value} aria-labelledby={`${status.value}-heading`}>
+								<h3
+									id={`${status.value}-heading`}
+									className="flex h-9 items-center gap-3 border-b border-stroke px-3 font-medium tracking-normal text-foreground"
+								>
+									<status.icon className={cn("size-4", status.color)} />
+									<span>
+										{status.label}{" "}
+										<span className="ml-1 font-normal text-sub">{groupTasks.length}</span>
+									</span>
+								</h3>
+								<ul>
+									{groupTasks.map((task) => (
+										<TaskRow
+											key={task.taskId}
+											task={task}
+											overdue={task.taskStatus !== "completed" && task.taskDueDate < today}
+											selected={selected.has(task.taskId)}
+											showCheckbox={isSelecting}
+											onToggle={() => toggleSelected(task.taskId)}
+										/>
+									))}
+								</ul>
+							</section>
+						);
+					})}
+				</div>
 			) : (
 				<p className="mt-6 border border-dashed border-stroke px-4 py-10 text-center text-sub">
 					{normalizedQuery && filterCount
@@ -377,28 +403,25 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 
 function TaskRow({
 	task,
+	overdue,
 	selected,
 	showCheckbox,
 	onToggle,
 }: {
 	task: Task;
+	overdue: boolean;
 	selected: boolean;
 	showCheckbox: boolean;
 	onToggle: () => void;
 }) {
-	const status =
-		statusOptions.find((option) => option.value === task.taskStatus) ?? statusOptions[0];
 	const priority =
 		priorityOptions.find((option) => option.value === task.taskPriority) ?? priorityOptions[0];
-	const StatusIcon = status.icon;
 	const PriorityIcon = priority.icon;
-	const days = spanInDays(task.taskStartDate, task.taskDueDate);
 
 	return (
 		<li
 			className={cn(
-				"group relative grid h-11 grid-cols-[1rem_auto_minmax(0,1fr)_3.25rem] items-center gap-x-4 px-3 hover:bg-canvas dark:hover:bg-highlight",
-				"sm:grid-cols-[1rem_6.5rem_2rem_4.75rem_minmax(0,1fr)_3.25rem_3.25rem] sm:gap-x-5",
+				"group relative grid h-11 grid-cols-[1rem_minmax(0,1fr)_1rem_3.25rem] items-center gap-x-3 px-3 hover:bg-highlight sm:grid-cols-[1rem_minmax(0,1fr)_5rem_9rem]",
 				selected && "bg-active hover:bg-active",
 			)}
 		>
@@ -421,44 +444,29 @@ function TaskRow({
 				/>
 			</label>
 
-			<span className="flex items-center gap-2 text-sub">
-				<StatusIcon className={cn("size-4 shrink-0", status.color)} />
-				<span className="truncate">{status.label}</span>
-			</span>
-
-			<span
-				className="hidden text-sub sm:block"
-				title={`${days} ${days === 1 ? "day" : "days"} from start to due`}
-			>
-				{days}d
-			</span>
-
-			<span className="hidden items-center gap-2 text-sub sm:flex">
-				<PriorityIcon className={cn("size-4 shrink-0", priority.color)} />
-				{priority.label}
-			</span>
-
 			<DialogTrigger
 				handle={taskDetailsHandle}
 				payload={task}
 				className={cn(
-					"cursor-pointer truncate text-left font-semibold text-foreground outline-none",
+					"cursor-pointer truncate text-left font-medium text-foreground outline-none",
 					"after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/25 focus-visible:after:ring-inset",
-					task.taskStatus === "completed" && "font-medium text-soft",
+					task.taskStatus === "completed" && "font-normal text-sub",
 				)}
 			>
 				{task.taskName}
 			</DialogTrigger>
 
-			<time dateTime={task.taskStartDate} className="hidden text-right text-sub sm:block">
-				<span className="sr-only">Starts </span>
-				{formatDate(task.taskStartDate)}
-			</time>
+			<span className="flex items-center gap-2 text-sub">
+				<PriorityIcon className={cn("size-4 shrink-0", priority.color)} />
+				<span className="max-sm:sr-only">{priority.label}</span>
+			</span>
 
-			<time dateTime={task.taskDueDate} className="text-right text-sub">
-				<span className="sr-only">Due </span>
-				{formatDate(task.taskDueDate)}
-			</time>
+			<span className={cn("text-right text-sub", overdue && "text-danger")}>
+				<span className={overdue ? "max-sm:sr-only" : "sr-only"}>
+					{overdue ? "Overdue · " : "Due "}
+				</span>
+				<time dateTime={task.taskDueDate}>{formatDate(task.taskDueDate)}</time>
+			</span>
 		</li>
 	);
 }
