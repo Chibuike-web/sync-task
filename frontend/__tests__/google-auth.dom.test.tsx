@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import GoogleAuthButton from "@/components/auth/google-auth-button";
@@ -16,10 +16,11 @@ describe("Continue with Google", () => {
 		request.mockReturnValueOnce(new Promise<Response>((done) => { resolve = done; }));
 		const user = userEvent.setup();
 		render(<GoogleAuthButton />);
-		await user.click(screen.getByRole("button", { name: "Google" }));
-		const pending = screen.getByRole("button", { name: /redirecting/i });
-		expect(pending).toBeDisabled();
-		await user.click(pending);
+		const button = screen.getByRole("button", { name: "Google" });
+		await user.click(button);
+		expect(button).toBeDisabled();
+		expect(button).toHaveAttribute("aria-busy", "true");
+		await user.click(button);
 		expect(request).toHaveBeenCalledTimes(1);
 		const [url, options] = request.mock.calls[0];
 		expect(new URL(String(url)).pathname).toBe("/auth/google");
@@ -33,7 +34,7 @@ describe("Continue with Google", () => {
 		render(<GoogleAuthButton />);
 		await user.click(screen.getByRole("button", { name: "Google" }));
 		expect(await screen.findByText("Google sign-in is unavailable")).toBeVisible();
-		expect(screen.getByRole("button", { name: "Google" })).toBeEnabled();
+		await waitFor(() => expect(screen.getByRole("button", { name: "Google" })).toBeEnabled());
 	});
 
 	test("explains an unreachable auth server", async () => {
@@ -42,6 +43,6 @@ describe("Continue with Google", () => {
 		render(<GoogleAuthButton />);
 		await user.click(screen.getByRole("button", { name: "Google" }));
 		expect(await screen.findByText(/unable to connect/i)).toBeVisible();
-		expect(screen.getByRole("button", { name: "Google" })).toBeEnabled();
+		await waitFor(() => expect(screen.getByRole("button", { name: "Google" })).toBeEnabled());
 	});
 });
