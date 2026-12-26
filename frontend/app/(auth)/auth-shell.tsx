@@ -31,7 +31,7 @@ export default function AuthShell({
 
 					<div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
 						<GoogleAuthButton />
-						<Button variant="outline" className="w-full text-sub">
+						<Button variant="outline" className="w-full">
 							<GithubIcon />
 							<span>Github</span>
 						</Button>

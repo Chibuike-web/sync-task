@@ -40,7 +40,7 @@ export default function GoogleAuthButton() {
 		<div className="w-full">
 			<Button
 				variant="outline"
-				className="w-full flex items-center gap-2 font-medium text-sub"
+				className="w-full flex items-center gap-2 font-medium"
 				onClick={handleGoogleAuth}
 				disabled={isPending}
 				aria-busy={isPending}
