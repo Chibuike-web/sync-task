@@ -106,29 +106,34 @@ function TaskDetails({ task }: { task: Task }) {
 	return (
 		<DialogContent
 			ref={popupRef}
-			className="max-h-[calc(100dvh-3rem)] w-[calc(100vw-3rem)] max-w-3xl"
+			className="max-h-[calc(100dvh-3rem)] w-[calc(100vw-3rem)] max-w-3xl max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:translate-none max-sm:border-0"
 			showCloseButton={false}
 			initialFocus={(openType) => (openType === "touch" ? popupRef.current : nameInputRef.current)}
 		>
-			<DialogHeader className="flex-row items-center justify-start gap-3 pr-2">
+			<DialogHeader className="flex-row items-center justify-start gap-3 py-2 pr-2 max-sm:h-14 max-sm:gap-2 max-sm:px-6">
 				<DialogTitle>Task details</DialogTitle>
-				<output className="text-xs text-soft">{hasUnsavedChanges && "Unsaved changes"}</output>
+				<output className="text-xs text-soft max-sm:sr-only">
+					{hasUnsavedChanges && "Unsaved changes"}
+				</output>
 				<DialogClose
 					render={
 						<Button
 							variant="ghost"
 							size="icon-sm"
 							aria-label="Close"
-							className="ml-auto text-sub"
+							className="ml-auto text-sub max-sm:order-first max-sm:-ml-2"
 						/>
 					}
 				>
 					<X />
 				</DialogClose>
+				<Button disabled={!hasUnsavedChanges} className="ml-auto sm:hidden">
+					Save
+				</Button>
 			</DialogHeader>
 
 			<div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain sm:grid-cols-[minmax(0,1fr)_17rem] sm:grid-rows-[auto_1fr]">
-				<div className="px-5 pt-3 sm:col-start-1 sm:pt-5">
+				<div className="px-5 pt-3 max-sm:px-6 max-sm:pt-4 sm:col-start-1 sm:pt-5">
 					<input
 						ref={nameInputRef}
 						aria-label="Task name"
@@ -146,7 +151,7 @@ function TaskDetails({ task }: { task: Task }) {
 					/>
 				</div>
 
-				<dl className="mt-3 grid grid-cols-[5.5rem_minmax(0,1fr)] content-start items-center gap-y-1 border-y border-stroke bg-raised px-5 py-3 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:border-y-0 sm:border-l sm:py-4">
+				<dl className="mt-3 grid grid-cols-[5.5rem_minmax(0,1fr)] content-start items-center gap-y-1 border-y border-stroke px-5 py-3 max-sm:px-6 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:border-y-0 sm:border-l sm:py-4">
 					<dt className="text-soft">Status</dt>
 					<dd className="flex h-8 items-center">
 						<PropertyMenu
@@ -215,7 +220,7 @@ function TaskDetails({ task }: { task: Task }) {
 					</dd>
 				</dl>
 
-				<div className="p-5 sm:col-start-1 sm:pt-7 sm:pb-6">
+				<div className="p-5 max-sm:px-6 sm:col-start-1 sm:pt-7 sm:pb-6">
 					<section aria-labelledby="schedule-heading">
 						<div className="flex items-baseline justify-between gap-4">
 							<h3 id="schedule-heading" className="font-medium text-foreground">
@@ -325,19 +330,19 @@ function TaskDetails({ task }: { task: Task }) {
 				</div>
 			</div>
 
-			<DialogFooter className="flex-row border-t border-stroke">
+			<DialogFooter className="flex-row border-t border-stroke max-sm:px-6">
 				<Dialog>
 					<DialogTrigger
 						render={
 							<Button
 								variant="ghost"
-								className="mr-auto max-sm:px-2.5 bg-danger/25 text-destructive hover:bg-danger/25 hover:text-destructive hover:brightness-95"
+								className="mr-auto bg-danger/25 text-destructive hover:bg-danger/25 hover:text-destructive hover:brightness-95"
 							/>
 						}
 					>
 						Delete task
 					</DialogTrigger>
-					<DialogContent className="w-[calc(100vw-5rem)] max-w-100" showCloseButton={false}>
+					<DialogContent className="w-[calc(100vw-3rem)] max-w-100" showCloseButton={false}>
 						<div className="p-5">
 							<DialogTitle className="text-base">Delete task?</DialogTitle>
 							<DialogDescription className="mt-2 leading-normal">
@@ -353,7 +358,6 @@ function TaskDetails({ task }: { task: Task }) {
 				<Button
 					variant="secondary"
 					disabled={!hasUnsavedChanges}
-					className="max-sm:px-2.5"
 					onClick={() => {
 						setName(task.taskName);
 						setDescription(task.taskDescription);
@@ -369,7 +373,7 @@ function TaskDetails({ task }: { task: Task }) {
 				>
 					Discard
 				</Button>
-				<Button disabled={!hasUnsavedChanges} className="max-sm:px-2.5">
+				<Button disabled={!hasUnsavedChanges} className="max-sm:hidden">
 					Save changes
 				</Button>
 			</DialogFooter>
