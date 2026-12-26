@@ -3,16 +3,8 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Check, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { PropertyMenu } from "@/components/property-menu";
 import { Button } from "@/components/ui/button";
-import {
-	Combobox,
-	ComboboxContent,
-	ComboboxEmpty,
-	ComboboxInput,
-	ComboboxItem,
-	ComboboxList,
-	ComboboxTrigger,
-} from "@/components/ui/combobox";
 import {
 	Dialog,
 	DialogClose,
@@ -114,7 +106,7 @@ function TaskDetails({ task }: { task: Task }) {
 	return (
 		<DialogContent
 			ref={popupRef}
-			className="max-w-3xl"
+			className="max-h-[calc(100dvh-3rem)] w-[calc(100vw-3rem)] max-w-3xl"
 			showCloseButton={false}
 			initialFocus={(openType) => (openType === "touch" ? popupRef.current : nameInputRef.current)}
 		>
@@ -136,7 +128,7 @@ function TaskDetails({ task }: { task: Task }) {
 			</DialogHeader>
 
 			<div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain sm:grid-cols-[minmax(0,1fr)_17rem] sm:grid-rows-[auto_1fr]">
-				<div className="px-5 pt-5 sm:col-start-1">
+				<div className="px-5 pt-3 sm:col-start-1 sm:pt-5">
 					<input
 						ref={nameInputRef}
 						aria-label="Task name"
@@ -154,70 +146,40 @@ function TaskDetails({ task }: { task: Task }) {
 					/>
 				</div>
 
-				<dl className="mt-5 grid grid-cols-[5.5rem_minmax(0,1fr)] content-start items-center gap-y-1 border-y border-stroke bg-raised px-5 py-3 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:border-y-0 sm:border-l sm:py-4">
+				<dl className="mt-3 grid grid-cols-[5.5rem_minmax(0,1fr)] content-start items-center gap-y-1 border-y border-stroke bg-raised px-5 py-3 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:border-y-0 sm:border-l sm:py-4">
 					<dt className="text-soft">Status</dt>
 					<dd className="flex h-8 items-center">
-						<Combobox
-							items={statusOptions}
+						<PropertyMenu
+							label="Status"
+							placeholder="Change status to…"
+							options={statusOptions}
 							value={status}
-							onValueChange={(option) => option && setStatus(option)}
-							autoHighlight
+							onSelect={setStatus}
+							className={cn(
+								"flex h-8 items-center gap-2 px-2 text-sm text-foreground transition-[filter,scale] duration-150 ease-out hover:brightness-95 active:scale-[0.97] data-popup-open:brightness-95",
+								status.value === "not-started" && "bg-canvas",
+								status.value === "in-progress" && "bg-progress-surface",
+								status.value === "completed" && "bg-success-surface",
+							)}
 						>
-							<ComboboxTrigger
-								aria-label="Status"
-								className={cn(
-									"flex h-8 items-center gap-2 px-2 text-sm text-foreground transition-[filter,scale] duration-150 ease-out hover:brightness-95 active:scale-[0.97] data-popup-open:brightness-95",
-									status.value === "not-started" && "bg-canvas",
-									status.value === "in-progress" && "bg-progress-surface",
-									status.value === "completed" && "bg-success-surface",
-								)}
-							>
-								<status.icon className={status.color} />
-								{status.label}
-							</ComboboxTrigger>
-							<ComboboxContent aria-label="Status">
-								<ComboboxInput placeholder="Change status to…" />
-								<ComboboxEmpty>No matches</ComboboxEmpty>
-								<ComboboxList>
-									{(option: typeof status) => (
-										<ComboboxItem key={option.value} value={option}>
-											<option.icon className={option.color} />
-											{option.label}
-										</ComboboxItem>
-									)}
-								</ComboboxList>
-							</ComboboxContent>
-						</Combobox>
+							<status.icon className={status.color} />
+							{status.label}
+						</PropertyMenu>
 					</dd>
 
 					<dt className="text-soft">Priority</dt>
 					<dd>
-						<Combobox
-							items={priorityOptions}
+						<PropertyMenu
+							label="Priority"
+							placeholder="Set priority to…"
+							options={priorityOptions}
 							value={priority}
-							onValueChange={(option) => option && setPriority(option)}
-							autoHighlight
+							onSelect={setPriority}
+							className="flex h-8 items-center gap-2 px-2 text-sm text-foreground transition-[scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent"
 						>
-							<ComboboxTrigger
-								aria-label="Priority"
-								className="flex h-8 items-center gap-2 px-2 text-sm text-foreground transition-[scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent"
-							>
-								<priority.icon className={priority.color} />
-								{priority.label}
-							</ComboboxTrigger>
-							<ComboboxContent aria-label="Priority">
-								<ComboboxInput placeholder="Set priority to…" />
-								<ComboboxEmpty>No matches</ComboboxEmpty>
-								<ComboboxList>
-									{(option: typeof priority) => (
-										<ComboboxItem key={option.value} value={option}>
-											<option.icon className={option.color} />
-											{option.label}
-										</ComboboxItem>
-									)}
-								</ComboboxList>
-							</ComboboxContent>
-						</Combobox>
+							<priority.icon className={priority.color} />
+							{priority.label}
+						</PropertyMenu>
 					</dd>
 
 					<dt className="text-soft">Start date</dt>
@@ -227,35 +189,19 @@ function TaskDetails({ task }: { task: Task }) {
 
 					<dt className="text-soft">Due date</dt>
 					<dd>
-						<Combobox
-							items={dueOptions}
+						<PropertyMenu
+							label="Due date"
+							placeholder="Try: tomorrow, next week"
+							options={dueOptions}
 							value={dueDate}
-							onValueChange={(option) => option && setDueDate(option)}
-							autoHighlight
+							onSelect={setDueDate}
+							className={cn(
+								"tabular flex h-8 items-center px-2 text-left text-sm whitespace-nowrap text-foreground transition-[scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent",
+								overdue && "text-destructive",
+							)}
 						>
-							<ComboboxTrigger
-								aria-label="Due date"
-								className={cn(
-									"tabular flex h-8 items-center px-2 text-left text-sm whitespace-nowrap text-foreground transition-[scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent",
-									overdue && "text-destructive",
-								)}
-							>
-								{formatLongDate(due)}
-							</ComboboxTrigger>
-							<ComboboxContent aria-label="Due date">
-								<ComboboxInput placeholder="Try: tomorrow, next week" />
-								<ComboboxEmpty>No matches</ComboboxEmpty>
-								<ComboboxList>
-									{(option: (typeof dueOptions)[number]) => (
-										<ComboboxItem key={option.value} value={option}>
-											<option.icon className="text-soft" />
-											<span className="flex-1 truncate">{option.label}</span>
-											{option.hint && <span className="text-xs text-soft">{option.hint}</span>}
-										</ComboboxItem>
-									)}
-								</ComboboxList>
-							</ComboboxContent>
-						</Combobox>
+							{formatLongDate(due)}
+						</PropertyMenu>
 					</dd>
 
 					<dt className="text-soft">Duration</dt>
@@ -269,7 +215,7 @@ function TaskDetails({ task }: { task: Task }) {
 					</dd>
 				</dl>
 
-				<div className="px-5 pt-7 pb-6 sm:col-start-1">
+				<div className="p-5 sm:col-start-1 sm:pt-7 sm:pb-6">
 					<section aria-labelledby="schedule-heading">
 						<div className="flex items-baseline justify-between gap-4">
 							<h3 id="schedule-heading" className="font-medium text-foreground">
@@ -317,7 +263,7 @@ function TaskDetails({ task }: { task: Task }) {
 						</div>
 					</section>
 
-					<section aria-labelledby="activity-heading" className="mt-8">
+					<section aria-labelledby="activity-heading" className="mt-6 sm:mt-8">
 						<h3 id="activity-heading" className="font-medium text-foreground">
 							Activity
 						</h3>
@@ -385,13 +331,13 @@ function TaskDetails({ task }: { task: Task }) {
 						render={
 							<Button
 								variant="ghost"
-								className="mr-auto bg-danger/25 text-destructive hover:bg-danger/25 hover:text-destructive hover:brightness-95"
+								className="mr-auto max-sm:px-2.5 bg-danger/25 text-destructive hover:bg-danger/25 hover:text-destructive hover:brightness-95"
 							/>
 						}
 					>
 						Delete task
 					</DialogTrigger>
-					<DialogContent className="max-w-100" showCloseButton={false}>
+					<DialogContent className="w-[calc(100vw-5rem)] max-w-100" showCloseButton={false}>
 						<div className="p-5">
 							<DialogTitle className="text-base">Delete task?</DialogTitle>
 							<DialogDescription className="mt-2 leading-normal">
@@ -407,6 +353,7 @@ function TaskDetails({ task }: { task: Task }) {
 				<Button
 					variant="secondary"
 					disabled={!hasUnsavedChanges}
+					className="max-sm:px-2.5"
 					onClick={() => {
 						setName(task.taskName);
 						setDescription(task.taskDescription);
@@ -422,7 +369,9 @@ function TaskDetails({ task }: { task: Task }) {
 				>
 					Discard
 				</Button>
-				<Button disabled={!hasUnsavedChanges}>Save changes</Button>
+				<Button disabled={!hasUnsavedChanges} className="max-sm:px-2.5">
+					Save changes
+				</Button>
 			</DialogFooter>
 		</DialogContent>
 	);

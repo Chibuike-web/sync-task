@@ -57,7 +57,7 @@ export function AccountMenu({ user }: { user: User }) {
 		return (
 			<Drawer onOpenChange={() => setSignOutError("")}>
 				<DrawerTrigger render={trigger}>{profileImage}</DrawerTrigger>
-				<DrawerContent>
+				<DrawerContent className="mb-2 w-[calc(100vw-3rem)]">
 					<DrawerTitle className="sr-only">Account</DrawerTitle>
 					{summary}
 					<div className="border-t border-stroke p-1">
