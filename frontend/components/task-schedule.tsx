@@ -18,7 +18,7 @@ const priorities = priorityOptions.filter((option) => option.value !== "none");
 
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const dayFormat = new Intl.DateTimeFormat("en-US", {
-	weekday: "short",
+	weekday: "long",
 	month: "short",
 	day: "numeric",
 	timeZone: "UTC",
@@ -36,6 +36,7 @@ function formatTaskCount(count: number, emptyLabel: string) {
 
 export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 	const [range, setRange] = useState("daily");
+	const [openColumn, setOpenColumn] = useState<string | null>(null);
 	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
 
 	const isWeekly = range === "weekly";
@@ -44,7 +45,9 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 	const firstMs = isWeekly ? todayMs - (daysSinceMonday + 21) * dayMs : todayMs - 6 * dayMs;
 	const daysPerColumn = isWeekly ? 7 : 1;
 
-	const openTasks = tasks.filter((task) => task.taskStatus !== "completed");
+	const openTasks = tasks
+		.filter((task) => task.taskStatus !== "completed")
+		.toSorted((a, b) => a.taskDueDate.localeCompare(b.taskDueDate));
 	const columns = Array.from({ length: isWeekly ? 8 : 14 }, (_, index) => {
 		const startMs = firstMs + index * daysPerColumn * dayMs;
 		const start = toIsoDate(startMs);
@@ -110,29 +113,47 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 				/>
 				<Tooltip.Provider delay={0}>
 					<ol className="-mx-0.5 flex h-full items-end sm:-mx-1.5">
-						{columns.map((column) => {
+						{columns.map((column, index) => {
 							const label = isWeekly
 								? `${formatDate(column.start)} to ${formatDate(column.end)}`
 								: dayFormat.format(new Date(column.start));
 							const count = formatTaskCount(column.tasks.length, "No tasks");
-							const breakdown = priorities
-								.map((priority) => ({
-									label: priority.label.toLowerCase(),
-									count: column.tasks.filter((task) => task.taskPriority === priority.value).length,
-								}))
-								.filter((priority) => priority.count > 0)
-								.map((priority) => `${priority.count} ${priority.label}`)
-								.join(", ");
+							const dueTasks = column.tasks.filter((task) => task.taskDueDate <= column.end);
+							const lateCount = dueTasks.filter((task) => task.taskDueDate < today).length;
+							const dueCount = dueTasks.length - lateCount;
+							const listedTasks = column.tasks.slice(0, 4);
+							const unlistedCount = column.tasks.length - listedTasks.length;
+
+							const spokenSummary = [label, count];
+							if (lateCount > 0) spokenSummary.push(`${lateCount} overdue`);
+							if (dueCount > 0) spokenSummary.push(`${dueCount} due`);
+							for (const task of listedTasks) {
+								spokenSummary.push(
+									`${task.taskName}, ${task.taskPriority} priority, due ${formatDate(task.taskDueDate)}`,
+								);
+							}
+							if (unlistedCount > 0) spokenSummary.push(`and ${unlistedCount} more`);
 
 							return (
 								<li
 									key={column.start}
-									className="min-w-0 flex-1 transition-[flex-grow] duration-200 ease-out focus-within:grow-[2.6] hover:grow-[2.6] motion-reduce:transition-none"
+									className="h-full min-w-0 flex-1 transition-[flex-grow] duration-200 ease-out has-data-popup-open:grow-[2.6] motion-reduce:transition-none"
 								>
-									<Tooltip.Root>
+									<Tooltip.Root
+										open={openColumn === column.start}
+										onOpenChange={(open) =>
+											setOpenColumn((prev) => {
+												if (open) return column.start;
+												return prev === column.start ? null : prev;
+											})
+										}
+										disableHoverablePopup
+									>
 										<Tooltip.Trigger
-											aria-label={[label, count, breakdown].filter(Boolean).join(", ")}
-											className="block w-full px-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/25 sm:px-1.5"
+											aria-label={spokenSummary.join(", ")}
+											closeOnClick={false}
+											onClick={() => setOpenColumn(column.start)}
+											className="flex h-full w-full flex-col justify-end px-0.5 outline-none data-popup-open:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 sm:px-1.5"
 										>
 											<span
 												aria-hidden="true"
@@ -166,16 +187,65 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 											</span>
 										</Tooltip.Trigger>
 										<Tooltip.Portal>
-											<Tooltip.Positioner sideOffset={6} className="z-50">
+											<Tooltip.Positioner
+												side={index < columns.length / 2 ? "right" : "left"}
+												sideOffset={6}
+												collisionPadding={8}
+												className="z-50"
+											>
 												<Tooltip.Popup
 													className={cn(
-														"bg-foreground px-2 py-1.5 text-xs text-surface data-instant:transition-none",
+														"w-72 border border-stroke bg-surface px-4 py-3 text-sm text-foreground shadow-lg data-instant:transition-none dark:border-stroke-strong dark:bg-secondary",
 														popoverMotion,
 													)}
 												>
-													<p>{label}</p>
-													<p className="font-semibold">{count}</p>
-													{breakdown && <p>{breakdown}</p>}
+													<p className="flex justify-between gap-4 font-semibold">
+														<span>{label}</span>
+														<span>{count}</span>
+													</p>
+													{column.tasks.length > 0 && (
+														<>
+															<p className="flex gap-2 text-sub">
+																{lateCount > 0 && (
+																	<span className="font-medium text-danger">
+																		{lateCount} overdue
+																	</span>
+																)}
+																{dueCount > 0 && (
+																	<span className="font-medium text-foreground">
+																		{dueCount} due
+																	</span>
+																)}
+																{dueTasks.length === 0 && "Nothing due"}
+															</p>
+															<ul className="mt-3 space-y-1">
+																{listedTasks.map((task) => (
+																	<li key={task.taskId} className="flex items-center gap-2">
+																		<span
+																			className={cn(
+																				"size-2 shrink-0 bg-current",
+																				priorities.find(
+																					(priority) => priority.value === task.taskPriority,
+																				)?.color,
+																			)}
+																		/>
+																		<span className="min-w-0 flex-1 truncate">{task.taskName}</span>
+																		<span
+																			className={cn(
+																				"text-sub",
+																				task.taskDueDate < today && "text-danger",
+																			)}
+																		>
+																			{formatDate(task.taskDueDate)}
+																		</span>
+																	</li>
+																))}
+															</ul>
+															{unlistedCount > 0 && (
+																<p className="mt-1 text-sub">and {unlistedCount} more</p>
+															)}
+														</>
+													)}
 												</Tooltip.Popup>
 											</Tooltip.Positioner>
 										</Tooltip.Portal>
