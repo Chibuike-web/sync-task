@@ -94,7 +94,7 @@ export function DoubleDateCalendar({
 	}
 
 	return (
-		<div data-slot="double-date-calendar" className="flex w-fit flex-col gap-6 p-3 sm:flex-row">
+		<div data-slot="double-date-calendar" className="flex flex-col gap-6 p-3 sm:w-fit sm:flex-row">
 			{[0, 1].map((offset) => {
 				const gridMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + offset, 1);
 				const year = gridMonth.getFullYear();
@@ -166,7 +166,10 @@ export function DoubleDateCalendar({
 							)}
 						</div>
 
-						<table aria-label={gridLabelFormat.format(gridMonth)} className="border-collapse">
+						<table
+							aria-label={gridLabelFormat.format(gridMonth)}
+							className="table-fixed border-collapse"
+						>
 							<thead>
 								<tr>
 									{weekdays.map((weekday) => (
@@ -199,7 +202,7 @@ export function DoubleDateCalendar({
 																onSelect(date);
 															}}
 															className={cn(
-																"flex size-9 items-center justify-center text-sm text-sub outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/25",
+																"flex h-9 w-full items-center justify-center text-sm text-sub outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/25",
 																date === today && "ring-1 ring-stroke-strong ring-inset",
 																date === value &&
 																	"bg-primary text-primary-foreground hover:bg-primary",

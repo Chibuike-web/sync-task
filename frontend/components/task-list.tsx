@@ -3,6 +3,8 @@
 import {
 	Calendar,
 	Check,
+	ChevronLeft,
+	ChevronRight,
 	CircleDashed,
 	ListFilter,
 	Search,
@@ -10,9 +12,10 @@ import {
 	SlidersHorizontal,
 	X,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -22,6 +25,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import type { Task } from "../lib/task";
 import { TaskDetailsDialog, taskDetailsHandle } from "./task-details-dialog";
@@ -35,12 +39,21 @@ const dateFilterOptions = [
 
 const statusGroups = ["in-progress", "not-started", "completed"];
 
+const filterSheetRow =
+	"relative flex h-9 w-full items-center gap-3 px-3 text-left text-sm text-sub outline-none select-none active:bg-highlight focus-visible:bg-highlight has-checked:text-foreground has-focus-visible:bg-highlight [&_svg]:size-4 [&_svg]:shrink-0";
+
 export default function TaskList({ tasks }: { tasks: Task[] }) {
 	const [query, setQuery] = useState("");
 	const [selected, setSelected] = useState<Set<string>>(new Set());
 	const [statusFilter, setStatusFilter] = useState<string[]>([]);
 	const [priorityFilter, setPriorityFilter] = useState<string[]>([]);
 	const [dateFilter, setDateFilter] = useState<string[]>([]);
+	const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+	const [filterSheetView, setFilterSheetView] = useState<"all" | "status" | "priority" | "dates">(
+		"all",
+	);
+	const filterSheetRef = useRef<HTMLDivElement>(null);
+	const isPhone = useMediaQuery("(width < 40rem)");
 	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
 	const [weekOut] = useState(() =>
 		new Date(Date.now() + 7 * 86_400_000).toLocaleDateString("en-CA"),
@@ -73,6 +86,12 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 		});
 	};
 
+	const showFilterSheet = (view: "all" | "status" | "priority" | "dates") => {
+		filterSheetRef.current?.focus();
+		setFilterSheetView(view);
+		setIsFilterSheetOpen(true);
+	};
+
 	return (
 		<section aria-labelledby="tasks-heading">
 			<div className="flex flex-wrap items-center justify-between gap-4">
@@ -92,94 +111,109 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 							className="pl-9"
 						/>
 					</div>
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									variant="outline"
-									size="icon"
-									aria-label={filterCount ? `Filter tasks, ${filterCount} active` : "Filter tasks"}
-									className="border-stroke-strong text-sub data-popup-open:bg-canvas dark:data-popup-open:bg-highlight"
-								/>
-							}
+					{isPhone ? (
+						<Button
+							variant="outline"
+							size="icon"
+							aria-haspopup="dialog"
+							aria-label={filterCount ? `Filter tasks, ${filterCount} active` : "Filter tasks"}
+							onClick={() => showFilterSheet("all")}
+							className="border-stroke-strong text-sub"
 						>
 							<ListFilter />
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end" className="w-52">
-							<DropdownMenuSub>
-								<DropdownMenuSubTrigger>
-									<CircleDashed />
-									Status
-								</DropdownMenuSubTrigger>
-								<DropdownMenuContent alignOffset={-5} className="w-52">
-									{statusOptions.map((option) => (
-										<DropdownMenuCheckboxItem
-											key={option.value}
-											checked={statusFilter.includes(option.value)}
-											onCheckedChange={(checked) =>
-												setStatusFilter((prev) =>
-													checked
-														? [...prev, option.value]
-														: prev.filter((value) => value !== option.value),
-												)
-											}
-										>
-											<option.icon className={option.color} />
-											{option.label}
-										</DropdownMenuCheckboxItem>
-									))}
-								</DropdownMenuContent>
-							</DropdownMenuSub>
-							<DropdownMenuSub>
-								<DropdownMenuSubTrigger>
-									<SignalHigh />
-									Priority
-								</DropdownMenuSubTrigger>
-								<DropdownMenuContent alignOffset={-5} className="w-52">
-									{priorityOptions.map((option) => (
-										<DropdownMenuCheckboxItem
-											key={option.value}
-											checked={priorityFilter.includes(option.value)}
-											onCheckedChange={(checked) =>
-												setPriorityFilter((prev) =>
-													checked
-														? [...prev, option.value]
-														: prev.filter((value) => value !== option.value),
-												)
-											}
-										>
-											<option.icon className={option.color} />
-											{option.label}
-										</DropdownMenuCheckboxItem>
-									))}
-								</DropdownMenuContent>
-							</DropdownMenuSub>
-							<DropdownMenuSub>
-								<DropdownMenuSubTrigger>
-									<Calendar />
-									Dates
-								</DropdownMenuSubTrigger>
-								<DropdownMenuContent alignOffset={-5} className="w-52">
-									{dateFilterOptions.map((option) => (
-										<DropdownMenuCheckboxItem
-											key={option.value}
-											checked={dateFilter.includes(option.value)}
-											onCheckedChange={(checked) =>
-												setDateFilter((prev) =>
-													checked
-														? [...prev, option.value]
-														: prev.filter((value) => value !== option.value),
-												)
-											}
-										>
-											<Calendar />
-											{option.label}
-										</DropdownMenuCheckboxItem>
-									))}
-								</DropdownMenuContent>
-							</DropdownMenuSub>
-						</DropdownMenuContent>
-					</DropdownMenu>
+						</Button>
+					) : (
+						<DropdownMenu>
+							<DropdownMenuTrigger
+								render={
+									<Button
+										variant="outline"
+										size="icon"
+										aria-label={
+											filterCount ? `Filter tasks, ${filterCount} active` : "Filter tasks"
+										}
+										className="border-stroke-strong text-sub data-popup-open:bg-canvas dark:data-popup-open:bg-highlight"
+									/>
+								}
+							>
+								<ListFilter />
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end" className="w-52">
+								<DropdownMenuSub>
+									<DropdownMenuSubTrigger>
+										<CircleDashed />
+										Status
+									</DropdownMenuSubTrigger>
+									<DropdownMenuContent alignOffset={-5} className="w-52">
+										{statusOptions.map((option) => (
+											<DropdownMenuCheckboxItem
+												key={option.value}
+												checked={statusFilter.includes(option.value)}
+												onCheckedChange={(checked) =>
+													setStatusFilter((prev) =>
+														checked
+															? [...prev, option.value]
+															: prev.filter((value) => value !== option.value),
+													)
+												}
+											>
+												<option.icon className={option.color} />
+												{option.label}
+											</DropdownMenuCheckboxItem>
+										))}
+									</DropdownMenuContent>
+								</DropdownMenuSub>
+								<DropdownMenuSub>
+									<DropdownMenuSubTrigger>
+										<SignalHigh />
+										Priority
+									</DropdownMenuSubTrigger>
+									<DropdownMenuContent alignOffset={-5} className="w-52">
+										{priorityOptions.map((option) => (
+											<DropdownMenuCheckboxItem
+												key={option.value}
+												checked={priorityFilter.includes(option.value)}
+												onCheckedChange={(checked) =>
+													setPriorityFilter((prev) =>
+														checked
+															? [...prev, option.value]
+															: prev.filter((value) => value !== option.value),
+													)
+												}
+											>
+												<option.icon className={option.color} />
+												{option.label}
+											</DropdownMenuCheckboxItem>
+										))}
+									</DropdownMenuContent>
+								</DropdownMenuSub>
+								<DropdownMenuSub>
+									<DropdownMenuSubTrigger>
+										<Calendar />
+										Dates
+									</DropdownMenuSubTrigger>
+									<DropdownMenuContent alignOffset={-5} className="w-52">
+										{dateFilterOptions.map((option) => (
+											<DropdownMenuCheckboxItem
+												key={option.value}
+												checked={dateFilter.includes(option.value)}
+												onCheckedChange={(checked) =>
+													setDateFilter((prev) =>
+														checked
+															? [...prev, option.value]
+															: prev.filter((value) => value !== option.value),
+													)
+												}
+											>
+												<Calendar />
+												{option.label}
+											</DropdownMenuCheckboxItem>
+										))}
+									</DropdownMenuContent>
+								</DropdownMenuSub>
+							</DropdownMenuContent>
+						</DropdownMenu>
+					)}
 					<Button
 						variant="outline"
 						size="icon"
@@ -203,33 +237,48 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 								<span className="shrink-0 px-2 text-soft">
 									{statusFilter.length > 1 ? "is any of" : "is"}
 								</span>
-								<DropdownMenu>
-									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
+								{isPhone ? (
+									<button
+										type="button"
+										aria-haspopup="dialog"
+										onClick={() => showFilterSheet("status")}
+										className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset active:bg-highlight"
+									>
 										<span className="sr-only">Edit status filter: </span>
 										{statusOptions
 											.filter((option) => statusFilter.includes(option.value))
 											.map((option) => option.label)
 											.join(", ")}
-									</DropdownMenuTrigger>
-									<DropdownMenuContent className="w-52">
-										{statusOptions.map((option) => (
-											<DropdownMenuCheckboxItem
-												key={option.value}
-												checked={statusFilter.includes(option.value)}
-												onCheckedChange={(checked) =>
-													setStatusFilter((prev) =>
-														checked
-															? [...prev, option.value]
-															: prev.filter((value) => value !== option.value),
-													)
-												}
-											>
-												<option.icon className={option.color} />
-												{option.label}
-											</DropdownMenuCheckboxItem>
-										))}
-									</DropdownMenuContent>
-								</DropdownMenu>
+									</button>
+								) : (
+									<DropdownMenu>
+										<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
+											<span className="sr-only">Edit status filter: </span>
+											{statusOptions
+												.filter((option) => statusFilter.includes(option.value))
+												.map((option) => option.label)
+												.join(", ")}
+										</DropdownMenuTrigger>
+										<DropdownMenuContent className="w-52">
+											{statusOptions.map((option) => (
+												<DropdownMenuCheckboxItem
+													key={option.value}
+													checked={statusFilter.includes(option.value)}
+													onCheckedChange={(checked) =>
+														setStatusFilter((prev) =>
+															checked
+																? [...prev, option.value]
+																: prev.filter((value) => value !== option.value),
+														)
+													}
+												>
+													<option.icon className={option.color} />
+													{option.label}
+												</DropdownMenuCheckboxItem>
+											))}
+										</DropdownMenuContent>
+									</DropdownMenu>
+								)}
 								<button
 									type="button"
 									aria-label="Remove status filter"
@@ -249,33 +298,48 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 								<span className="shrink-0 px-2 text-soft">
 									{priorityFilter.length > 1 ? "is any of" : "is"}
 								</span>
-								<DropdownMenu>
-									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
+								{isPhone ? (
+									<button
+										type="button"
+										aria-haspopup="dialog"
+										onClick={() => showFilterSheet("priority")}
+										className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset active:bg-highlight"
+									>
 										<span className="sr-only">Edit priority filter: </span>
 										{priorityOptions
 											.filter((option) => priorityFilter.includes(option.value))
 											.map((option) => option.label)
 											.join(", ")}
-									</DropdownMenuTrigger>
-									<DropdownMenuContent className="w-52">
-										{priorityOptions.map((option) => (
-											<DropdownMenuCheckboxItem
-												key={option.value}
-												checked={priorityFilter.includes(option.value)}
-												onCheckedChange={(checked) =>
-													setPriorityFilter((prev) =>
-														checked
-															? [...prev, option.value]
-															: prev.filter((value) => value !== option.value),
-													)
-												}
-											>
-												<option.icon className={option.color} />
-												{option.label}
-											</DropdownMenuCheckboxItem>
-										))}
-									</DropdownMenuContent>
-								</DropdownMenu>
+									</button>
+								) : (
+									<DropdownMenu>
+										<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
+											<span className="sr-only">Edit priority filter: </span>
+											{priorityOptions
+												.filter((option) => priorityFilter.includes(option.value))
+												.map((option) => option.label)
+												.join(", ")}
+										</DropdownMenuTrigger>
+										<DropdownMenuContent className="w-52">
+											{priorityOptions.map((option) => (
+												<DropdownMenuCheckboxItem
+													key={option.value}
+													checked={priorityFilter.includes(option.value)}
+													onCheckedChange={(checked) =>
+														setPriorityFilter((prev) =>
+															checked
+																? [...prev, option.value]
+																: prev.filter((value) => value !== option.value),
+														)
+													}
+												>
+													<option.icon className={option.color} />
+													{option.label}
+												</DropdownMenuCheckboxItem>
+											))}
+										</DropdownMenuContent>
+									</DropdownMenu>
+								)}
 								<button
 									type="button"
 									aria-label="Remove priority filter"
@@ -295,33 +359,48 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 								<span className="shrink-0 px-2 text-soft">
 									{dateFilter.length > 1 ? "is any of" : "is"}
 								</span>
-								<DropdownMenu>
-									<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
+								{isPhone ? (
+									<button
+										type="button"
+										aria-haspopup="dialog"
+										onClick={() => showFilterSheet("dates")}
+										className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset active:bg-highlight"
+									>
 										<span className="sr-only">Edit dates filter: </span>
 										{dateFilterOptions
 											.filter((option) => dateFilter.includes(option.value))
 											.map((option) => option.label)
 											.join(", ")}
-									</DropdownMenuTrigger>
-									<DropdownMenuContent className="w-52">
-										{dateFilterOptions.map((option) => (
-											<DropdownMenuCheckboxItem
-												key={option.value}
-												checked={dateFilter.includes(option.value)}
-												onCheckedChange={(checked) =>
-													setDateFilter((prev) =>
-														checked
-															? [...prev, option.value]
-															: prev.filter((value) => value !== option.value),
-													)
-												}
-											>
-												<Calendar />
-												{option.label}
-											</DropdownMenuCheckboxItem>
-										))}
-									</DropdownMenuContent>
-								</DropdownMenu>
+									</button>
+								) : (
+									<DropdownMenu>
+										<DropdownMenuTrigger className="h-full min-w-0 cursor-pointer truncate px-2 text-foreground outline-none hover:bg-canvas dark:hover:bg-highlight focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:ring-inset data-popup-open:bg-canvas dark:data-popup-open:bg-highlight">
+											<span className="sr-only">Edit dates filter: </span>
+											{dateFilterOptions
+												.filter((option) => dateFilter.includes(option.value))
+												.map((option) => option.label)
+												.join(", ")}
+										</DropdownMenuTrigger>
+										<DropdownMenuContent className="w-52">
+											{dateFilterOptions.map((option) => (
+												<DropdownMenuCheckboxItem
+													key={option.value}
+													checked={dateFilter.includes(option.value)}
+													onCheckedChange={(checked) =>
+														setDateFilter((prev) =>
+															checked
+																? [...prev, option.value]
+																: prev.filter((value) => value !== option.value),
+														)
+													}
+												>
+													<Calendar />
+													{option.label}
+												</DropdownMenuCheckboxItem>
+											))}
+										</DropdownMenuContent>
+									</DropdownMenu>
+								)}
 								<button
 									type="button"
 									aria-label="Remove dates filter"
@@ -395,6 +474,160 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 								: "No tasks yet"}
 				</p>
 			)}
+
+			<Drawer open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
+				<DrawerContent
+					ref={filterSheetRef}
+					className="mb-2 w-[calc(100vw-3rem)]"
+					initialFocus={filterSheetRef}
+				>
+					{filterSheetView === "all" && (
+						<>
+							<DrawerTitle className="sr-only">Filter tasks</DrawerTitle>
+							<div className="p-1">
+								<button
+									type="button"
+									onClick={() => showFilterSheet("status")}
+									className={filterSheetRow}
+								>
+									<CircleDashed />
+									Status
+									<ChevronRight className="ml-auto text-soft" />
+								</button>
+								<button
+									type="button"
+									onClick={() => showFilterSheet("priority")}
+									className={filterSheetRow}
+								>
+									<SignalHigh />
+									Priority
+									<ChevronRight className="ml-auto text-soft" />
+								</button>
+								<button
+									type="button"
+									onClick={() => showFilterSheet("dates")}
+									className={filterSheetRow}
+								>
+									<Calendar />
+									Dates
+									<ChevronRight className="ml-auto text-soft" />
+								</button>
+							</div>
+						</>
+					)}
+					{filterSheetView === "status" && (
+						<>
+							<div className="flex shrink-0 items-center gap-1 border-b border-stroke p-2">
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Back to all filters"
+									onClick={() => showFilterSheet("all")}
+								>
+									<ChevronLeft />
+								</Button>
+								<DrawerTitle>Status</DrawerTitle>
+							</div>
+							<div className="p-1">
+								{statusOptions.map((option) => (
+									<label key={option.value} className={filterSheetRow}>
+										<option.icon className={option.color} />
+										{option.label}
+										<input
+											type="checkbox"
+											checked={statusFilter.includes(option.value)}
+											onChange={(event) => {
+												const { checked } = event.target;
+												setStatusFilter((prev) =>
+													checked
+														? [...prev, option.value]
+														: prev.filter((value) => value !== option.value),
+												);
+											}}
+											className="peer sr-only"
+										/>
+										<Check className="ml-auto opacity-0 peer-checked:opacity-100" />
+									</label>
+								))}
+							</div>
+						</>
+					)}
+					{filterSheetView === "priority" && (
+						<>
+							<div className="flex shrink-0 items-center gap-1 border-b border-stroke p-2">
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Back to all filters"
+									onClick={() => showFilterSheet("all")}
+								>
+									<ChevronLeft />
+								</Button>
+								<DrawerTitle>Priority</DrawerTitle>
+							</div>
+							<div className="p-1">
+								{priorityOptions.map((option) => (
+									<label key={option.value} className={filterSheetRow}>
+										<option.icon className={option.color} />
+										{option.label}
+										<input
+											type="checkbox"
+											checked={priorityFilter.includes(option.value)}
+											onChange={(event) => {
+												const { checked } = event.target;
+												setPriorityFilter((prev) =>
+													checked
+														? [...prev, option.value]
+														: prev.filter((value) => value !== option.value),
+												);
+											}}
+											className="peer sr-only"
+										/>
+										<Check className="ml-auto opacity-0 peer-checked:opacity-100" />
+									</label>
+								))}
+							</div>
+						</>
+					)}
+					{filterSheetView === "dates" && (
+						<>
+							<div className="flex shrink-0 items-center gap-1 border-b border-stroke p-2">
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label="Back to all filters"
+									onClick={() => showFilterSheet("all")}
+								>
+									<ChevronLeft />
+								</Button>
+								<DrawerTitle>Dates</DrawerTitle>
+							</div>
+							<div className="p-1">
+								{dateFilterOptions.map((option) => (
+									<label key={option.value} className={filterSheetRow}>
+										<Calendar />
+										{option.label}
+										<input
+											type="checkbox"
+											checked={dateFilter.includes(option.value)}
+											onChange={(event) => {
+												const { checked } = event.target;
+												setDateFilter((prev) =>
+													checked
+														? [...prev, option.value]
+														: prev.filter((value) => value !== option.value),
+												);
+											}}
+											className="peer sr-only"
+										/>
+										<Check className="ml-auto opacity-0 peer-checked:opacity-100" />
+									</label>
+								))}
+							</div>
+						</>
+					)}
+				</DrawerContent>
+			</Drawer>
 
 			<TaskDetailsDialog />
 		</section>

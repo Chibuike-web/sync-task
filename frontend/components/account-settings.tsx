@@ -197,7 +197,7 @@ export function AccountSettings({ user }: { user: User }) {
 						>
 							Delete account
 						</DialogTrigger>
-						<DialogContent className="max-w-100" showCloseButton={false}>
+						<DialogContent className="w-[calc(100vw-3rem)] max-w-100" showCloseButton={false}>
 							<div className="p-5">
 								<DialogTitle className="text-base">Delete account?</DialogTitle>
 								<DialogDescription className="mt-2 leading-normal">
