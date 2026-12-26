@@ -117,6 +117,7 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 							const label = isWeekly
 								? `${formatDate(column.start)} to ${formatDate(column.end)}`
 								: dayFormat.format(new Date(column.start));
+							const dayOfMonth = Number(column.start.slice(-2));
 							const count = formatTaskCount(column.tasks.length, "No tasks");
 							const dueTasks = column.tasks.filter((task) => task.taskDueDate <= column.end);
 							const lateCount = dueTasks.filter((task) => task.taskDueDate < today).length;
@@ -178,7 +179,12 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 												)}
 											>
 												<span>
-													{isWeekly ? formatDate(column.start) : Number(column.start.slice(-2))}
+													{isWeekly && (
+														<span className={cn(dayOfMonth > 7 && "max-sm:hidden")}>
+															{monthFormat.format(new Date(column.start))}{" "}
+														</span>
+													)}
+													{dayOfMonth}
 												</span>
 												{column.isCurrent && <span>{isWeekly ? "This week" : "Today"}</span>}
 												{!isWeekly && !column.isCurrent && column.startsMonth && (
