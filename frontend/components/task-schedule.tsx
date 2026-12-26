@@ -136,10 +136,7 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 							if (unlistedCount > 0) spokenSummary.push(`and ${unlistedCount} more`);
 
 							return (
-								<li
-									key={column.start}
-									className="h-full min-w-0 flex-1 transition-[flex-grow] duration-200 ease-out has-data-popup-open:grow-[2.6] motion-reduce:transition-none"
-								>
+								<li key={column.start} className="h-full min-w-0 flex-1">
 									<Tooltip.Root
 										open={openColumn === column.start}
 										onOpenChange={(open) =>
