@@ -43,6 +43,7 @@ export default function GoogleAuthButton() {
 				className="w-full flex items-center gap-2 font-medium text-sub"
 				onClick={handleGoogleAuth}
 				disabled={isPending}
+				aria-busy={isPending}
 			>
 				{isPending ? (
 					<PendingDots />

@@ -92,7 +92,7 @@ describe.each([
 		render(<Component />);
 		await fill(user);
 		await user.click(screen.getByRole("button", { name }));
-		expect(await screen.findByRole("alert")).toHaveTextContent(/something went wrong/i);
+		expect(await screen.findByRole("alert")).toHaveTextContent(/can't connect/i);
 		expect(screen.getByLabelText("Email")).toHaveValue("user@example.com");
 		expect(screen.getByRole("button", { name })).toBeEnabled();
 		expectNoNavigation();
