@@ -109,7 +109,7 @@ function CreateTaskForm({ nameInputRef }: { nameInputRef: RefObject<HTMLInputEle
 					options={statusOptions}
 					value={status}
 					onSelect={setStatus}
-					className="flex h-8 items-center gap-2 bg-canvas px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-accent hover:text-foreground active:scale-[0.97] data-popup-open:bg-accent data-popup-open:text-foreground"
+					className="flex h-8 items-center gap-2 bg-secondary px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-stroke-strong hover:text-foreground active:scale-[0.97] data-popup-open:bg-stroke-strong data-popup-open:text-foreground"
 				>
 					<status.icon className={status.color} />
 					{status.label}
@@ -120,7 +120,7 @@ function CreateTaskForm({ nameInputRef }: { nameInputRef: RefObject<HTMLInputEle
 					options={priorityOptions}
 					value={priority}
 					onSelect={setPriority}
-					className="flex h-8 items-center gap-2 bg-canvas px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-accent hover:text-foreground active:scale-[0.97] data-popup-open:bg-accent data-popup-open:text-foreground"
+					className="flex h-8 items-center gap-2 bg-secondary px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-stroke-strong hover:text-foreground active:scale-[0.97] data-popup-open:bg-stroke-strong data-popup-open:text-foreground"
 				>
 					<priority.icon className={priority.color} />
 					{priority.label}
@@ -136,7 +136,7 @@ function CreateTaskForm({ nameInputRef }: { nameInputRef: RefObject<HTMLInputEle
 						else setDueDate(option);
 					}}
 					hasCalendar
-					className="flex h-8 items-center gap-2 bg-canvas px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-accent hover:text-foreground active:scale-[0.97] data-popup-open:bg-accent data-popup-open:text-foreground"
+					className="flex h-8 items-center gap-2 bg-secondary px-2.5 text-sm font-medium text-sub transition-[scale] duration-150 ease-out hover:bg-stroke-strong hover:text-foreground active:scale-[0.97] data-popup-open:bg-stroke-strong data-popup-open:text-foreground"
 				>
 					<CalendarPlus />
 					{dueDate?.hint ?? "Set due date"}
