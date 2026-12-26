@@ -188,7 +188,7 @@ function TaskDetails({ task }: { task: Task }) {
 					</dd>
 
 					<dt className="text-soft">Start date</dt>
-					<dd className="flex h-8 items-center px-2 text-foreground">
+					<dd className="flex h-8 items-center px-2 whitespace-nowrap text-foreground">
 						<time dateTime={task.taskStartDate}>{formatLongDate(task.taskStartDate)}</time>
 					</dd>
 
