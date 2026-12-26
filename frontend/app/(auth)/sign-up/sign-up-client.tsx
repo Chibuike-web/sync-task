@@ -79,7 +79,7 @@ export default function SignUpClient() {
 				</div>
 			)}
 			<form onSubmit={handleSubmit(onSubmit)} onChange={() => signUpError && setSignUpError("")}>
-				<div className="flex w-full gap-2 mb-6">
+				<div className="mb-6 flex w-full flex-col gap-6 sm:flex-row sm:gap-2">
 					<div className="min-w-0 flex-1">
 						<div className="mb-2 flex items-center gap-1.5">
 							<Label htmlFor="firstName" className="mb-0">
