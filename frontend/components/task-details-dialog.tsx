@@ -127,9 +127,6 @@ function TaskDetails({ task }: { task: Task }) {
 				>
 					<X />
 				</DialogClose>
-				<Button disabled={!hasUnsavedChanges} className="ml-auto sm:hidden">
-					Save
-				</Button>
 			</DialogHeader>
 
 			<div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain sm:grid-cols-[minmax(0,1fr)_17rem] sm:grid-rows-[auto_1fr]">
@@ -372,6 +369,9 @@ function TaskDetails({ task }: { task: Task }) {
 					}}
 				>
 					Discard
+				</Button>
+				<Button disabled={!hasUnsavedChanges} className="sm:hidden">
+					Save
 				</Button>
 				<Button disabled={!hasUnsavedChanges} className="max-sm:hidden">
 					Save changes
