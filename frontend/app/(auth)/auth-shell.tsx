@@ -23,7 +23,7 @@ export default function AuthShell({
 					</span>
 				</div>
 
-				<div className="border border-stroke bg-surface px-8 py-10 shadow-xs">
+				<div className="border border-stroke bg-surface px-6 py-8 shadow-xs">
 					<div className="text-center">
 						<h1 className="text-foreground text-xl font-semibold tracking-[-0.02em]">{title}</h1>
 						<p className="mt-1.5 text-sub">{subtitle}</p>

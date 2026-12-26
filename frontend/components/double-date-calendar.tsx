@@ -202,7 +202,7 @@ export function DoubleDateCalendar({
 																onSelect(date);
 															}}
 															className={cn(
-																"flex h-9 w-full items-center justify-center text-sm text-sub outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/25",
+																"mx-auto flex size-9 items-center justify-center text-sm text-sub outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/25",
 																date === today && "ring-1 ring-stroke-strong ring-inset",
 																date === value &&
 																	"bg-primary text-primary-foreground hover:bg-primary",

@@ -15,6 +15,8 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@/components/ui/dialog";
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
+import { useVisibleHeight } from "@/lib/hooks/use-visible-height";
 import { cn } from "@/lib/utils";
 import type { Task } from "../lib/task";
 import {
@@ -37,6 +39,8 @@ export function TaskDetailsDialog() {
 }
 
 function TaskDetails({ task }: { task: Task }) {
+	const isPhone = useMediaQuery("(width < 40rem)");
+	const visibleHeight = useVisibleHeight();
 	const [name, setName] = useState(task.taskName);
 	const [description, setDescription] = useState(task.taskDescription);
 	const [status, setStatus] = useState(
@@ -107,6 +111,7 @@ function TaskDetails({ task }: { task: Task }) {
 		<DialogContent
 			ref={popupRef}
 			className="max-h-[calc(100dvh-3rem)] w-[calc(100vw-3rem)] max-w-3xl max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:translate-none max-sm:border-0"
+			style={isPhone ? { height: visibleHeight } : undefined}
 			showCloseButton={false}
 			initialFocus={(openType) => (openType === "touch" ? popupRef.current : nameInputRef.current)}
 		>
@@ -127,9 +132,6 @@ function TaskDetails({ task }: { task: Task }) {
 				>
 					<X />
 				</DialogClose>
-				<Button disabled={!hasUnsavedChanges} className="ml-auto sm:hidden">
-					Save
-				</Button>
 			</DialogHeader>
 
 			<div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain sm:grid-cols-[minmax(0,1fr)_17rem] sm:grid-rows-[auto_1fr]">
@@ -147,7 +149,7 @@ function TaskDetails({ task }: { task: Task }) {
 						placeholder="Add description…"
 						value={description}
 						onChange={(event) => setDescription(event.target.value)}
-						className="-mx-2 mt-0.5 block field-sizing-content min-h-12 w-[calc(100%+1rem)] resize-none bg-transparent px-2 py-1 text-sm leading-relaxed text-sub outline-none placeholder:text-faint hover:bg-canvas dark:hover:bg-highlight focus-visible:bg-canvas dark:focus-visible:bg-highlight"
+						className="-mx-2 mt-0.5 block field-sizing-content min-h-12 w-[calc(100%+1rem)] resize-none bg-transparent px-2 py-1 text-sm leading-relaxed text-sub outline-none max-sm:text-base placeholder:text-faint hover:bg-canvas dark:hover:bg-highlight focus-visible:bg-canvas dark:focus-visible:bg-highlight"
 					/>
 				</div>
 
@@ -372,6 +374,9 @@ function TaskDetails({ task }: { task: Task }) {
 					}}
 				>
 					Discard
+				</Button>
+				<Button disabled={!hasUnsavedChanges} className="sm:hidden">
+					Save
 				</Button>
 				<Button disabled={!hasUnsavedChanges} className="max-sm:hidden">
 					Save changes
