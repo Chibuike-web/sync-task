@@ -21,7 +21,7 @@ function expectNoNavigation() {
 
 describe.each([
 	{ name: "Sign in", Component: SignInClient, endpoint: "/sign-in", destination: "/signed-in-user" },
-	{ name: "Sign up", Component: SignUpClient, endpoint: "/sign-up", destination: "/sign-in" },
+	{ name: "Sign up", Component: SignUpClient, endpoint: "/sign-up", destination: "/sign-in?registered=true" },
 ])("$name form", ({ name, Component, endpoint, destination }) => {
 	async function fill(user: ReturnType<typeof userEvent.setup>) {
 		await user.type(screen.getByLabelText("Email"), "user@example.com");
@@ -155,15 +155,15 @@ describe("Sign up form", () => {
 		request.mockResolvedValueOnce(Response.json({ message: "User successfully registered" }));
 		const user = userEvent.setup();
 		render(<SignUpClient />);
-		await user.type(screen.getByLabelText("First name"), "Ada");
-		await user.type(screen.getByLabelText("Last name"), "Lovelace");
+		await user.type(screen.getByLabelText("First name"), "Zoë");
+		await user.type(screen.getByLabelText("Last name"), "O'Brien-Smith");
 		await user.type(screen.getByLabelText("Email"), "ada@example.com");
 		await user.type(screen.getByLabelText("Password"), "password123");
 		await user.click(screen.getByRole("button", { name: "Sign up" }));
-		await waitFor(() => expect(router.push).toHaveBeenCalledWith("/sign-in"));
+		await waitFor(() => expect(router.push).toHaveBeenCalledWith("/sign-in?registered=true"));
 		expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toMatchObject({
-			firstName: "Ada",
-			lastName: "Lovelace",
+			firstName: "Zoë",
+			lastName: "O'Brien-Smith",
 			email: "ada@example.com",
 		});
 	});

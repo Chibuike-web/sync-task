@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Check, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { DoubleDateCalendar } from "@/components/double-date-calendar";
 import { PropertyMenu } from "@/components/property-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,11 +16,20 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+	Drawer,
+	DrawerClose,
+	DrawerContent,
+	DrawerOverlay,
+	DrawerPortal,
+	DrawerTitle,
+} from "@/components/ui/drawer";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { useVisibleHeight } from "@/lib/hooks/use-visible-height";
 import { cn } from "@/lib/utils";
 import type { Task } from "../lib/task";
 import {
+	customDueDateOption,
 	dueDateOptions,
 	formatDate,
 	formatLongDate,
@@ -49,11 +59,16 @@ function TaskDetails({ task }: { task: Task }) {
 	const [priority, setPriority] = useState(
 		priorityOptions.find((option) => option.value === task.taskPriority) ?? priorityOptions[0],
 	);
-	const [dueOptions] = useState(dueDateOptions);
+	const [dueOptions] = useState(() =>
+		dueDateOptions().filter((option) => !option.date || option.date >= task.taskStartDate),
+	);
 	const [dueDate, setDueDate] = useState<(typeof dueOptions)[number] | null>(null);
+	const [isCustomDateOpen, setIsCustomDateOpen] = useState(false);
 	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
 	const popupRef = useRef<HTMLDivElement>(null);
 	const nameInputRef = useRef<HTMLInputElement>(null);
+	const dueDateTriggerRef = useRef<HTMLButtonElement>(null);
+	const customDateRef = useRef<HTMLDivElement>(null);
 
 	const due = dueDate?.date ?? task.taskDueDate;
 	const days = spanInDays(task.taskStartDate, due);
@@ -106,6 +121,17 @@ function TaskDetails({ task }: { task: Task }) {
 			state: completed ? "done" : started ? "current" : "upcoming",
 		},
 	];
+
+	const calendar = (
+		<DoubleDateCalendar
+			value={due}
+			earliestDate={task.taskStartDate}
+			onSelect={(date) => {
+				setDueDate(customDueDateOption(date));
+				setIsCustomDateOpen(false);
+			}}
+		/>
+	);
 
 	return (
 		<DialogContent
@@ -197,11 +223,16 @@ function TaskDetails({ task }: { task: Task }) {
 					<dt className="text-soft">Due date</dt>
 					<dd>
 						<PropertyMenu
+							ref={dueDateTriggerRef}
 							label="Due date"
 							placeholder="Try: tomorrow, next week"
 							options={dueOptions}
 							value={dueDate}
-							onSelect={setDueDate}
+							onSelect={(option) => {
+								if (option.value === "custom") setIsCustomDateOpen(true);
+								else setDueDate(option);
+							}}
+							hasCalendar
 							className={cn(
 								"tabular flex h-8 items-center px-2 text-left text-sm whitespace-nowrap text-foreground transition-[scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent",
 								overdue && "text-destructive",
@@ -209,6 +240,54 @@ function TaskDetails({ task }: { task: Task }) {
 						>
 							{formatLongDate(due)}
 						</PropertyMenu>
+						{isPhone ? (
+							<Drawer open={isCustomDateOpen} onOpenChange={setIsCustomDateOpen}>
+								<DrawerPortal>
+									<DrawerOverlay forceRender />
+								</DrawerPortal>
+								<DrawerContent
+									ref={customDateRef}
+									className="mb-2 max-h-[calc(100dvh-3rem)] w-[calc(100vw-3rem)]"
+									initialFocus={customDateRef}
+									finalFocus={dueDateTriggerRef}
+								>
+									<div className="flex shrink-0 items-center justify-between border-b border-stroke py-2 pr-2 pl-4">
+										<DrawerTitle>Set due date</DrawerTitle>
+										<DrawerClose
+											render={
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													aria-label="Close"
+													className="text-sub"
+												/>
+											}
+										>
+											<X />
+										</DrawerClose>
+									</div>
+									{calendar}
+								</DrawerContent>
+							</Drawer>
+						) : (
+							<Dialog open={isCustomDateOpen} onOpenChange={setIsCustomDateOpen}>
+								<DialogContent
+									ref={customDateRef}
+									className="w-fit max-w-[calc(100vw-3rem)]"
+									initialFocus={() =>
+										customDateRef.current?.querySelector<HTMLButtonElement>(
+											'table button[tabindex="0"]',
+										) ?? null
+									}
+									finalFocus={dueDateTriggerRef}
+								>
+									<DialogHeader>
+										<DialogTitle>Set due date</DialogTitle>
+									</DialogHeader>
+									<div className="min-h-0 overflow-y-auto overscroll-contain">{calendar}</div>
+								</DialogContent>
+							</Dialog>
+						)}
 					</dd>
 
 					<dt className="text-soft">Duration</dt>
@@ -338,7 +417,7 @@ function TaskDetails({ task }: { task: Task }) {
 						render={
 							<Button
 								variant="ghost"
-								className="mr-auto bg-danger/25 text-destructive hover:bg-danger/25 hover:text-destructive hover:brightness-95"
+								className="mr-auto bg-danger-surface text-danger hover:bg-danger-surface hover:text-danger hover:brightness-95"
 							/>
 						}
 					>

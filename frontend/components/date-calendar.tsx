@@ -6,7 +6,7 @@ import { browser, flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long" });
 
@@ -40,7 +40,7 @@ export function DateCalendar({
 
 	const year = activeDate.getFullYear();
 	const month = activeDate.getMonth();
-	const firstWeekday = new Date(year, month, 1).getDay();
+	const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
 	const days = Array.from({ length: 42 }).map(
 		(_, i) => new Date(year, month, 1 - firstWeekday + i),
 	);
@@ -49,7 +49,7 @@ export function DateCalendar({
 
 	function handleDayKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
 		const day = activeDate.getDate();
-		const weekday = activeDate.getDay();
+		const weekday = (activeDate.getDay() + 6) % 7;
 		let next: Date;
 		switch (event.key) {
 			case "ArrowLeft":

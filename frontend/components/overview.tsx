@@ -73,7 +73,7 @@ export default function Overview({ tasks }: { tasks: Task[] }) {
 				))}
 			</dl>
 
-			<div className="mt-3 grid gap-3 lg:grid-cols-4">
+			<div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-4">
 				<TaskSchedule tasks={tasks} />
 				<PriorityDonut tasks={tasks} />
 			</div>

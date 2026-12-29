@@ -4,14 +4,14 @@ export const authSchema = z.object({
 	firstName: z
 		.string()
 		.optional()
-		.refine((val) => !val || /^[A-Za-z]+(?:\s[A-Za-z]+)*$/.test(val), {
-			message: "First name must contain only letters",
+		.refine((val) => !val || /^[\p{L}\p{M}]+(?:[\s'’-][\p{L}\p{M}]+)*$/u.test(val), {
+			message: "First name can contain only letters, spaces, hyphens and apostrophes",
 		}),
 	lastName: z
 		.string()
 		.optional()
-		.refine((val) => !val || /^[A-Za-z]+(?:\s[A-Za-z]+)*$/.test(val), {
-			message: "Last name must contain only letters",
+		.refine((val) => !val || /^[\p{L}\p{M}]+(?:[\s'’-][\p{L}\p{M}]+)*$/u.test(val), {
+			message: "Last name can contain only letters, spaces, hyphens and apostrophes",
 		}),
 	email: z
 		.string()

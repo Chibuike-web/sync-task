@@ -5,16 +5,26 @@ import {
 	Check,
 	ChevronLeft,
 	ChevronRight,
+	CircleCheck,
 	CircleDashed,
 	ListFilter,
 	Search,
 	SignalHigh,
 	SlidersHorizontal,
+	Trash2,
 	X,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { DialogTrigger } from "@/components/ui/dialog";
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import {
 	DropdownMenu,
@@ -28,6 +38,8 @@ import { Input } from "@/components/ui/input";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import type { Task } from "../lib/task";
+import { CreateTaskDialog } from "./create-task-dialog";
+import { NoResultsIllustration, NoTasksIllustration } from "./illustrations";
 import { TaskDetailsDialog, taskDetailsHandle } from "./task-details-dialog";
 import { formatDate, priorityOptions, statusOptions } from "./task-meta";
 
@@ -52,6 +64,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 	const [filterSheetView, setFilterSheetView] = useState<"all" | "status" | "priority" | "dates">(
 		"all",
 	);
+	const headingRef = useRef<HTMLHeadingElement>(null);
 	const filterSheetRef = useRef<HTMLDivElement>(null);
 	const isPhone = useMediaQuery("(width < 40rem)");
 	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
@@ -67,15 +80,16 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 			(statusFilter.length === 0 || statusFilter.includes(task.taskStatus)) &&
 			(priorityFilter.length === 0 || priorityFilter.includes(task.taskPriority)) &&
 			(dateFilter.length === 0 ||
-				dateFilter.includes(
-					task.taskDueDate < today
-						? "overdue"
-						: task.taskDueDate <= weekOut
-							? "this-week"
-							: "later",
-				)),
+				(task.taskStatus !== "completed" &&
+					dateFilter.includes(
+						task.taskDueDate < today
+							? "overdue"
+							: task.taskDueDate <= weekOut
+								? "this-week"
+								: "later",
+					))),
 	);
-	const isSelecting = visibleTasks.some((task) => selected.has(task.taskId));
+	const selectedTasks = visibleTasks.filter((task) => selected.has(task.taskId));
 
 	const toggleSelected = (taskId: string) => {
 		setSelected((prev) => {
@@ -95,7 +109,12 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 	return (
 		<section aria-labelledby="tasks-heading">
 			<div className="flex flex-wrap items-center justify-between gap-4">
-				<h2 id="tasks-heading" className="text-base font-medium text-foreground">
+				<h2
+					ref={headingRef}
+					id="tasks-heading"
+					tabIndex={-1}
+					className="text-base font-medium text-foreground outline-none"
+				>
 					Tasks
 				</h2>
 
@@ -454,7 +473,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 											task={task}
 											overdue={task.taskStatus !== "completed" && task.taskDueDate < today}
 											selected={selected.has(task.taskId)}
-											showCheckbox={isSelecting}
+											showCheckbox={selectedTasks.length > 0}
 											onToggle={() => toggleSelected(task.taskId)}
 										/>
 									))}
@@ -464,15 +483,110 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 					})}
 				</div>
 			) : (
-				<p className="mt-6 border border-dashed border-stroke px-4 py-10 text-center text-sub">
-					{normalizedQuery && filterCount
-						? `No tasks match "${query.trim()}" with these filters`
-						: normalizedQuery
-							? `No tasks match "${query.trim()}"`
-							: filterCount
-								? "No tasks match these filters"
-								: "No tasks yet"}
-				</p>
+				<div className="mt-6 border border-dashed border-stroke px-4 py-10 text-center">
+					{normalizedQuery || filterCount ? (
+						<>
+							<NoResultsIllustration />
+							<p className="mt-5 font-medium text-foreground">
+								{normalizedQuery && filterCount
+									? `No tasks match "${query.trim()}" with these filters`
+									: normalizedQuery
+										? `No tasks match "${query.trim()}"`
+										: "No tasks match these filters"}
+							</p>
+							<p className="mt-1 mb-4 text-sub">
+								{normalizedQuery
+									? "Check the spelling or try a different word."
+									: "Try removing a filter to see more tasks."}
+							</p>
+							<Button
+								variant="secondary"
+								onClick={() => {
+									setQuery("");
+									setStatusFilter([]);
+									setPriorityFilter([]);
+									setDateFilter([]);
+									headingRef.current?.focus();
+								}}
+							>
+								{normalizedQuery && filterCount
+									? "Clear search and filters"
+									: normalizedQuery
+										? "Clear search"
+										: "Clear filters"}
+							</Button>
+						</>
+					) : (
+						<>
+							<NoTasksIllustration />
+							<p className="mt-5 font-medium text-foreground">No tasks yet</p>
+							<p className="mt-1 mb-4 text-sub">Create your first task and it will show up here.</p>
+							<CreateTaskDialog />
+						</>
+					)}
+				</div>
+			)}
+
+			{selectedTasks.length > 0 && (
+				<div className="sticky bottom-6 z-20 mt-5 flex items-center gap-2 border border-stroke-strong bg-surface py-2 pr-2 pl-3 shadow-lg max-sm:gap-1.5 max-sm:py-1.5 max-sm:pr-1.5">
+					<output className="tabular mr-auto font-medium">{selectedTasks.length} selected</output>
+					<Button
+						variant="secondary"
+						disabled={selectedTasks.every((task) => task.taskStatus === "completed")}
+						className="max-sm:size-11 max-sm:has-[>svg]:px-0"
+					>
+						<CircleCheck />
+						<span className="max-sm:sr-only">Mark complete</span>
+					</Button>
+					<Dialog>
+						<DialogTrigger
+							render={
+								<Button
+									variant="ghost"
+									className="bg-danger-surface text-danger hover:bg-danger-surface hover:text-danger hover:brightness-95 max-sm:size-11 max-sm:has-[>svg]:px-0"
+								/>
+							}
+						>
+							<Trash2 />
+							<span className="max-sm:sr-only">Delete</span>
+						</DialogTrigger>
+						<DialogContent className="w-[calc(100vw-3rem)] max-w-100" showCloseButton={false}>
+							<div className="p-5">
+								<DialogTitle className="text-base">
+									{selectedTasks.length === 1
+										? "Delete task?"
+										: `Delete ${selectedTasks.length} tasks?`}
+								</DialogTitle>
+								<DialogDescription className="mt-2 leading-normal">
+									{selectedTasks.length > 2
+										? `These ${selectedTasks.length} tasks`
+										: selectedTasks.map((task) => `“${task.taskName}”`).join(" and ")}{" "}
+									will be permanently deleted. This can’t be undone.
+								</DialogDescription>
+							</div>
+							<DialogFooter className="flex-row justify-end">
+								<DialogClose render={<Button variant="secondary">Cancel</Button>} />
+								<Button variant="destructive">
+									{selectedTasks.length === 1
+										? "Delete task"
+										: `Delete ${selectedTasks.length} tasks`}
+								</Button>
+							</DialogFooter>
+						</DialogContent>
+					</Dialog>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label="Clear selection"
+						onClick={() => {
+							setSelected(new Set());
+							headingRef.current?.focus({ preventScroll: true });
+						}}
+						className="max-sm:size-11"
+					>
+						<X />
+					</Button>
+				</div>
 			)}
 
 			<Drawer open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
@@ -658,14 +772,14 @@ function TaskRow({
 				selected && "bg-active hover:bg-active",
 			)}
 		>
-			<label className="relative z-10 grid size-4 place-items-center">
+			<label className="relative z-10 grid size-4 place-items-center before:absolute pointer-coarse:before:-inset-3.5">
 				<input
 					type="checkbox"
 					aria-label={`Select ${task.taskName}`}
 					checked={selected}
 					onChange={onToggle}
 					className={cn(
-						"peer size-4 cursor-pointer appearance-none border border-stroke-strong bg-surface outline-none transition-opacity",
+						"peer size-4 scroll-mb-24 cursor-pointer appearance-none border border-stroke-strong bg-surface outline-none transition-opacity",
 						"checked:border-primary checked:bg-primary focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/25",
 						"opacity-0 group-hover:opacity-100 checked:opacity-100 max-sm:opacity-100 pointer-coarse:opacity-100",
 						showCheckbox && "opacity-100",
@@ -681,7 +795,7 @@ function TaskRow({
 				handle={taskDetailsHandle}
 				payload={task}
 				className={cn(
-					"cursor-pointer truncate text-left font-medium text-foreground outline-none",
+					"scroll-mb-24 cursor-pointer truncate text-left font-medium text-foreground outline-none",
 					"after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/25 focus-visible:after:ring-inset",
 					task.taskStatus === "completed" && "font-normal text-sub",
 				)}

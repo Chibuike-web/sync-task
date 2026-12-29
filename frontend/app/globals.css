@@ -102,7 +102,7 @@
 	--foreground: oklch(0.21 0.006 286);
 	--sub: oklch(0.442 0.017 286);
 	--soft: oklch(0.552 0.016 286);
-	--faint: oklch(0.65 0.014 286);
+	--faint: oklch(0.552 0.016 286);
 
 	--stroke: oklch(0.92 0.004 286);
 	--stroke-strong: oklch(0.89 0.005 286);
@@ -142,6 +142,17 @@
 	--border: oklch(0.92 0.004 286);
 	--input: oklch(0.89 0.005 286);
 	--ring: oklch(0.54 0.15 295);
+
+	--iso-top: oklch(1 0 0);
+	--iso-left: oklch(0.965 0.003 286);
+	--iso-right: oklch(0.92 0.005 286);
+	--iso-edge: oklch(0.7 0.01 286);
+	--iso-etch: oklch(0.84 0.006 286);
+	--iso-glass: oklch(0.985 0.01 295 / 80%);
+	--iso-accent-top: oklch(0.93 0.035 295);
+	--iso-accent-left: oklch(0.86 0.065 295);
+	--iso-accent-right: oklch(0.78 0.095 295);
+	--iso-accent-edge: oklch(0.54 0.15 295);
 }
 
 .dark {
@@ -155,7 +166,7 @@
 	--foreground: oklch(0.985 0.002 286);
 	--sub: oklch(0.716 0.012 286);
 	--soft: oklch(0.65 0.014 286);
-	--faint: oklch(0.556 0.014 286);
+	--faint: oklch(0.65 0.014 286);
 
 	--stroke: oklch(0.301 0.006 286);
 	--stroke-strong: oklch(0.349 0.007 286);
@@ -195,6 +206,17 @@
 	--border: oklch(0.301 0.006 286);
 	--input: oklch(0.349 0.007 286);
 	--ring: oklch(0.54 0.15 295);
+
+	--iso-top: oklch(0.33 0.007 286);
+	--iso-left: oklch(0.28 0.007 286);
+	--iso-right: oklch(0.24 0.006 286);
+	--iso-edge: oklch(0.54 0.01 286);
+	--iso-etch: oklch(0.45 0.008 286);
+	--iso-glass: oklch(0.27 0.02 295 / 85%);
+	--iso-accent-top: oklch(0.5 0.12 295);
+	--iso-accent-left: oklch(0.42 0.11 295);
+	--iso-accent-right: oklch(0.35 0.09 295);
+	--iso-accent-edge: oklch(0.74 0.12 295);
 }
 
 @layer base {

@@ -260,7 +260,7 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 				</Tooltip.Provider>
 			</div>
 
-			<dl className="mt-4 grid grid-cols-3">
+			<dl className="mt-4 grid grid-cols-3 max-sm:grid-cols-[repeat(3,auto)]">
 				<div>
 					<dt>Due this week</dt>
 					<dd className="text-sm font-medium text-foreground">
