@@ -50,7 +50,7 @@ export default function SignUpClient() {
 				}
 				return;
 			}
-			router.push("/sign-in");
+			router.push("/sign-in?registered=true");
 			startTransition(() => {
 				reset();
 			});
@@ -92,6 +92,7 @@ export default function SignUpClient() {
 						<Input
 							type="text"
 							id="firstName"
+							autoComplete="given-name"
 							{...register("firstName")}
 							aria-describedby={errors.firstName ? "first-name-error" : "firstName-optional"}
 							aria-invalid={!!errors.firstName}
@@ -115,6 +116,7 @@ export default function SignUpClient() {
 						<Input
 							type="text"
 							id="lastName"
+							autoComplete="family-name"
 							placeholder="Enter your last name"
 							{...register("lastName")}
 							aria-describedby={errors.lastName ? "last-name-error" : "lastName-optional"}
@@ -139,6 +141,7 @@ export default function SignUpClient() {
 					<Input
 						type="email"
 						id="email"
+						autoComplete="email"
 						{...register("email")}
 						placeholder="you@example.com"
 						aria-invalid={!!errors.email}
@@ -164,6 +167,7 @@ export default function SignUpClient() {
 						<Input
 							type={toggleVisibility ? "text" : "password"}
 							id="password"
+							autoComplete="new-password"
 							{...register("password")}
 							placeholder="Enter your password"
 							aria-describedby="password-error"

@@ -81,6 +81,7 @@ export default function SignInClient() {
 					<Input
 						type="email"
 						id="email"
+						autoComplete="email"
 						{...register("email")}
 						placeholder="you@example.com"
 						aria-describedby="email-error"
@@ -106,6 +107,7 @@ export default function SignInClient() {
 						<Input
 							type={toggleVisibility ? "text" : "password"}
 							id="password"
+							autoComplete="current-password"
 							{...register("password")}
 							placeholder="Enter your password"
 							aria-describedby="password-error"

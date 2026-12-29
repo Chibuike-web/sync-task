@@ -6,7 +6,7 @@ import { browser, flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long" });
 
@@ -26,9 +26,11 @@ function shiftMonth(date: Date, months: number) {
 
 export function DoubleDateCalendar({
 	value,
+	earliestDate = "",
 	onSelect,
 }: {
 	value: string | null;
+	earliestDate?: string;
 	onSelect: (date: string) => void;
 }) {
 	use(browser("Today and the starting month come from the user's clock."));
@@ -52,7 +54,7 @@ export function DoubleDateCalendar({
 		const year = activeDate.getFullYear();
 		const month = activeDate.getMonth();
 		const day = activeDate.getDate();
-		const weekday = activeDate.getDay();
+		const weekday = (activeDate.getDay() + 6) % 7;
 		let next: Date;
 		switch (event.key) {
 			case "ArrowLeft":
@@ -99,8 +101,9 @@ export function DoubleDateCalendar({
 				const gridMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + offset, 1);
 				const year = gridMonth.getFullYear();
 				const month = gridMonth.getMonth();
+				const firstWeekday = (gridMonth.getDay() + 6) % 7;
 				const days = Array.from({ length: 42 }).map(
-					(_, i) => new Date(year, month, 1 - gridMonth.getDay() + i),
+					(_, i) => new Date(year, month, 1 - firstWeekday + i),
 				);
 				const years = Array.from({ length: 11 }).map((_, i) => year - 5 + i);
 				return (
@@ -188,6 +191,7 @@ export function DoubleDateCalendar({
 									<tr key={week}>
 										{days.slice(week * 7, week * 7 + 7).map((day) => {
 											const date = day.toLocaleDateString("en-CA");
+											const isTooEarly = date < earliestDate;
 											return (
 												<td key={date} className="size-9 p-0">
 													{day.getMonth() === month && (
@@ -196,8 +200,10 @@ export function DoubleDateCalendar({
 															tabIndex={date === activeKey ? 0 : -1}
 															aria-label={dayLabelFormat.format(day)}
 															aria-pressed={date === value}
+															aria-disabled={isTooEarly}
 															onKeyDown={handleDayKeyDown}
 															onClick={() => {
+																if (isTooEarly) return;
 																setActiveDate(day);
 																onSelect(date);
 															}}
@@ -206,6 +212,7 @@ export function DoubleDateCalendar({
 																date === today && "ring-1 ring-stroke-strong ring-inset",
 																date === value &&
 																	"bg-primary text-primary-foreground hover:bg-primary",
+																isTooEarly && "cursor-not-allowed opacity-40 hover:bg-transparent",
 															)}
 														>
 															{day.getDate()}
