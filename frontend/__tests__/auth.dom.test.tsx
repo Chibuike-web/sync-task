@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import SignInClient from "@/app/(auth)/sign-in/sign-in-client";
 import SignUpClient from "@/app/(auth)/sign-up/sign-up-client";
 
-const { router } = vi.hoisted(() => ({ router: { replace: vi.fn(), push: vi.fn(), refresh: vi.fn() } }));
+const router = vi.hoisted(() => ({
+	replace: vi.fn<(href: string) => void>(),
+	push: vi.fn<(href: string) => void>(),
+	refresh: vi.fn<() => void>(),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const request = vi.fn<typeof fetch>();
 
@@ -19,22 +23,29 @@ function expectNoNavigation() {
 	expect(router.push).not.toHaveBeenCalled();
 }
 
+async function fill(user: ReturnType<typeof userEvent.setup>) {
+	await user.type(screen.getByLabelText("Email"), "user@example.com");
+	await user.type(screen.getByLabelText("Password"), "password123");
+}
+
 describe.each([
-	{ name: "Sign in", Component: SignInClient, endpoint: "/sign-in", destination: "/signed-in-user" },
-	{ name: "Sign up", Component: SignUpClient, endpoint: "/sign-up", destination: "/sign-in?registered=true" },
-])("$name form", ({ name, Component, endpoint, destination }) => {
-	async function fill(user: ReturnType<typeof userEvent.setup>) {
-		await user.type(screen.getByLabelText("Email"), "user@example.com");
-		await user.type(screen.getByLabelText("Password"), "password123");
-	}
-
-	async function expectNavigatedAfterSuccess() {
-		await waitFor(() => {
-			if (name === "Sign in") expect(router.replace).toHaveBeenCalledWith(destination);
-			else expect(router.push).toHaveBeenCalledWith(destination);
-		});
-	}
-
+	{
+		name: "Sign in",
+		Component: SignInClient,
+		endpoint: "/sign-in",
+		requestOptions: { method: "POST", credentials: "include" },
+		navigate: router.replace,
+		destination: "/signed-in-user",
+	},
+	{
+		name: "Sign up",
+		Component: SignUpClient,
+		endpoint: "/sign-up",
+		requestOptions: { method: "POST" },
+		navigate: router.push,
+		destination: "/sign-in?registered=true",
+	},
+])("$name form", ({ name, Component, endpoint, requestOptions, navigate, destination }) => {
 	test("explains missing credentials and prevents a request", async () => {
 		const user = userEvent.setup();
 		render(<Component />);
@@ -59,12 +70,11 @@ describe.each([
 		expect(request).toHaveBeenCalledTimes(1);
 		const [url, options] = request.mock.calls[0];
 		expect(new URL(String(url)).pathname).toBe(endpoint);
-		expect(options?.method).toBe("POST");
+		expect(options).toMatchObject(requestOptions);
 		expect(JSON.parse(String(options?.body))).toMatchObject({ email: "user@example.com", password: "password123" });
-		if (name === "Sign in") expect(options?.credentials).toBe("include");
 		expectNoNavigation();
 		await act(async () => resolve(Response.json({ id: "signed-in-user" })));
-		await expectNavigatedAfterSuccess();
+		await waitFor(() => expect(navigate).toHaveBeenCalledWith(destination));
 	});
 
 	test("announces a rejection, keeps entered credentials, and a successful retry continues", async () => {
@@ -80,7 +90,7 @@ describe.each([
 		expect(screen.getByLabelText("Password")).toHaveValue("password123");
 		expectNoNavigation();
 		await user.click(screen.getByRole("button", { name }));
-		await expectNavigatedAfterSuccess();
+		await waitFor(() => expect(navigate).toHaveBeenCalledWith(destination));
 		expect(request).toHaveBeenCalledTimes(2);
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 	});

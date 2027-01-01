@@ -6,7 +6,9 @@ export function PriorityDonut({ tasks }: { tasks: Task[] }) {
 	const openTasks = tasks.filter((task) => task.taskStatus !== "completed");
 
 	const slices = priorityOptions
-		.filter((option) => option.value !== "none")
+		.filter(
+			(option) => option.value !== "none" || openTasks.some((task) => task.taskPriority === "none"),
+		)
 		.map((option) => {
 			const count = openTasks.filter((task) => task.taskPriority === option.value).length;
 			const share = openTasks.length ? (count / openTasks.length) * 100 : 0;
@@ -21,7 +23,7 @@ export function PriorityDonut({ tasks }: { tasks: Task[] }) {
 			<h3 id="priority-chart-heading" className="text-sm leading-7 font-medium text-foreground">
 				Open tasks by priority
 			</h3>
-			<div className="relative mx-auto mt-2 size-36">
+			<div className={cn("relative mx-auto mt-2", slices.length > 4 ? "size-32" : "size-36")}>
 				<svg
 					viewBox="0 0 144 144"
 					fill="none"

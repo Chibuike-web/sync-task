@@ -1,13 +1,16 @@
 "use client";
 
+import { Menu } from "@base-ui/react/menu";
 import {
 	Calendar,
 	Check,
+	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
 	CircleCheck,
 	CircleDashed,
 	ListFilter,
+	Plus,
 	Search,
 	SignalHigh,
 	SlidersHorizontal,
@@ -30,6 +33,7 @@ import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
+	DropdownMenuSeparator,
 	DropdownMenuSub,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
@@ -37,8 +41,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { cn } from "@/lib/utils";
-import type { Task } from "../lib/task";
-import { CreateTaskDialog } from "./create-task-dialog";
+import type { TaskResult, Task, TaskEdit } from "@/lib/task";
+import { createTaskHandle } from "./create-task-dialog";
 import { NoResultsIllustration, NoTasksIllustration } from "./illustrations";
 import { TaskDetailsDialog, taskDetailsHandle } from "./task-details-dialog";
 import { formatDate, priorityOptions, statusOptions } from "./task-meta";
@@ -51,12 +55,29 @@ const dateFilterOptions = [
 
 const statusGroups = ["in-progress", "not-started", "completed"];
 
+const viewOptions = [
+	{ value: "list", label: "List" },
+	{ value: "board", label: "Board" },
+];
+
 const filterSheetRow =
 	"relative flex h-9 w-full items-center gap-3 px-3 text-left text-sm text-sub outline-none select-none active:bg-highlight focus-visible:bg-highlight has-checked:text-foreground has-focus-visible:bg-highlight [&_svg]:size-4 [&_svg]:shrink-0";
 
-export default function TaskList({ tasks }: { tasks: Task[] }) {
+export default function TaskList({
+	tasks,
+	onEdit,
+	onComplete,
+	onDelete,
+}: {
+	tasks: Task[];
+	onEdit: (taskId: string, data: TaskEdit) => Promise<TaskResult>;
+	onComplete: (taskIds: string[]) => void;
+	onDelete: (taskIds: string[]) => void;
+}) {
 	const [query, setQuery] = useState("");
+	const [view, setView] = useState("list");
 	const [selected, setSelected] = useState<Set<string>>(new Set());
+	const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 	const [statusFilter, setStatusFilter] = useState<string[]>([]);
 	const [priorityFilter, setPriorityFilter] = useState<string[]>([]);
 	const [dateFilter, setDateFilter] = useState<string[]>([]);
@@ -80,7 +101,8 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 			(statusFilter.length === 0 || statusFilter.includes(task.taskStatus)) &&
 			(priorityFilter.length === 0 || priorityFilter.includes(task.taskPriority)) &&
 			(dateFilter.length === 0 ||
-				(task.taskStatus !== "completed" &&
+				(task.taskDueDate !== "" &&
+					task.taskStatus !== "completed" &&
 					dateFilter.includes(
 						task.taskDueDate < today
 							? "overdue"
@@ -91,6 +113,27 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 	);
 	const selectedTasks = visibleTasks.filter((task) => selected.has(task.taskId));
 
+	function handleCompleteSelectedTasks() {
+		onComplete(selectedTasks.map((task) => task.taskId));
+		setSelected(new Set());
+		headingRef.current?.focus();
+	}
+
+	function handleDeleteSelectedTasks() {
+		onDelete(selectedTasks.map((task) => task.taskId));
+		setSelected(new Set());
+		headingRef.current?.focus();
+	}
+
+	const toggleGroup = (status: string) => {
+		setCollapsedGroups((prev) => {
+			const next = new Set(prev);
+			if (next.has(status)) next.delete(status);
+			else next.add(status);
+			return next;
+		});
+	};
+
 	const toggleSelected = (taskId: string) => {
 		setSelected((prev) => {
 			const next = new Set(prev);
@@ -100,9 +143,9 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 		});
 	};
 
-	const showFilterSheet = (view: "all" | "status" | "priority" | "dates") => {
+	const showFilterSheet = (sheetView: "all" | "status" | "priority" | "dates") => {
 		filterSheetRef.current?.focus();
-		setFilterSheetView(view);
+		setFilterSheetView(sheetView);
 		setIsFilterSheetOpen(true);
 	};
 
@@ -113,12 +156,15 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 					ref={headingRef}
 					id="tasks-heading"
 					tabIndex={-1}
-					className="text-base font-medium text-foreground outline-none"
+					className={cn(
+						"text-base font-medium text-foreground outline-none",
+						tasks.length === 0 && "sr-only",
+					)}
 				>
 					Tasks
 				</h2>
 
-				<div className="flex w-full items-center gap-2 sm:w-auto">
+				<div className="flex w-full items-center gap-2 sm:w-auto" hidden={tasks.length === 0}>
 					<div className="relative flex-1 sm:w-70 sm:flex-none">
 						<Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-soft" />
 						<Input
@@ -149,15 +195,41 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 										variant="outline"
 										size="icon"
 										aria-label={
-											filterCount ? `Filter tasks, ${filterCount} active` : "Filter tasks"
+											filterCount
+												? `View and filter tasks, ${filterCount} active`
+												: "View and filter tasks"
 										}
 										className="border-stroke-strong text-sub data-popup-open:bg-canvas dark:data-popup-open:bg-highlight"
 									/>
 								}
 							>
-								<ListFilter />
+								<SlidersHorizontal />
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end" className="w-52">
+								<Menu.RadioGroup
+									aria-label="View"
+									value={view}
+									onValueChange={setView}
+									className="relative grid grid-cols-2 bg-highlight p-0.5"
+								>
+									<span
+										aria-hidden="true"
+										className={cn(
+											"absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] border border-stroke-strong bg-surface transition-transform duration-200 ease-out motion-reduce:transition-none dark:bg-stroke-strong",
+											view === "board" && "translate-x-full",
+										)}
+									/>
+									{viewOptions.map((option) => (
+										<Menu.RadioItem
+											key={option.value}
+											value={option.value}
+											className="relative grid h-7 cursor-pointer place-items-center text-xs font-medium text-sub outline-none data-checked:text-foreground data-highlighted:text-foreground data-highlighted:ring-3 data-highlighted:ring-ring/25"
+										>
+											{option.label}
+										</Menu.RadioItem>
+									))}
+								</Menu.RadioGroup>
+								<DropdownMenuSeparator />
 								<DropdownMenuSub>
 									<DropdownMenuSubTrigger>
 										<CircleDashed />
@@ -233,14 +305,6 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 							</DropdownMenuContent>
 						</DropdownMenu>
 					)}
-					<Button
-						variant="outline"
-						size="icon"
-						aria-label="View options"
-						className="border-stroke-strong text-sub"
-					>
-						<SlidersHorizontal />
-					</Button>
 				</div>
 			</div>
 
@@ -446,19 +510,22 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 				</div>
 			)}
 
-			{visibleTasks.length > 0 ? (
-				<div className="mt-3 space-y-5">
+			{visibleTasks.length > 0 && view === "board" && !isPhone ? (
+				<div className="-mx-6 mt-3 grid h-[calc(100dvh-8rem)] scroll-px-6 auto-cols-[minmax(16.25rem,1fr)] grid-flow-col grid-rows-[minmax(0,1fr)] gap-3 overflow-x-auto px-6">
 					{statusGroups.map((value) => {
 						const groupTasks = visibleTasks.filter((task) => task.taskStatus === value);
-						if (groupTasks.length === 0) return null;
 						const status =
 							statusOptions.find((option) => option.value === value) ?? statusOptions[0];
 
 						return (
-							<section key={status.value} aria-labelledby={`${status.value}-heading`}>
+							<section
+								key={status.value}
+								aria-labelledby={`${status.value}-heading`}
+								className="flex min-h-0 flex-col"
+							>
 								<h3
 									id={`${status.value}-heading`}
-									className="flex h-9 items-center gap-3 border-b border-stroke px-3 font-medium tracking-normal text-foreground"
+									className="flex h-9 shrink-0 items-center gap-3 border-b border-stroke px-3 font-medium tracking-normal text-foreground"
 								>
 									<status.icon className={cn("size-4", status.color)} />
 									<span>
@@ -466,12 +533,17 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 										<span className="ml-1 font-normal text-sub">{groupTasks.length}</span>
 									</span>
 								</h3>
-								<ul>
+								<ul className="min-h-0 space-y-2 overflow-y-auto pt-2">
 									{groupTasks.map((task) => (
 										<TaskRow
 											key={task.taskId}
 											task={task}
-											overdue={task.taskStatus !== "completed" && task.taskDueDate < today}
+											card
+											overdue={
+												task.taskDueDate !== "" &&
+												task.taskStatus !== "completed" &&
+												task.taskDueDate < today
+											}
 											selected={selected.has(task.taskId)}
 											showCheckbox={selectedTasks.length > 0}
 											onToggle={() => toggleSelected(task.taskId)}
@@ -482,12 +554,77 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 						);
 					})}
 				</div>
+			) : visibleTasks.length > 0 ? (
+				<div className="mt-3 space-y-5">
+					{statusGroups.map((value) => {
+						const groupTasks = visibleTasks.filter((task) => task.taskStatus === value);
+						if (groupTasks.length === 0) return null;
+						const status =
+							statusOptions.find((option) => option.value === value) ?? statusOptions[0];
+
+						const isCollapsed = collapsedGroups.has(status.value);
+
+						return (
+							<section key={status.value} aria-labelledby={`${status.value}-heading`}>
+								<h3
+									id={`${status.value}-heading`}
+									className="border-b border-stroke font-medium tracking-normal text-foreground"
+								>
+									<button
+										type="button"
+										aria-expanded={!isCollapsed}
+										aria-controls={`${status.value}-tasks`}
+										onClick={() => toggleGroup(status.value)}
+										className="flex h-9 w-full cursor-pointer items-center gap-3 px-3 text-left outline-none hover:bg-highlight focus-visible:bg-highlight"
+									>
+										<status.icon className={cn("size-4", status.color)} />
+										<span>
+											{status.label}{" "}
+											<span className="ml-1 font-normal text-sub">{groupTasks.length}</span>
+										</span>
+										<ChevronDown
+											className={cn(
+												"ml-auto size-4 text-soft transition-transform duration-200 ease-out motion-reduce:transition-none",
+												isCollapsed && "-rotate-90",
+											)}
+										/>
+									</button>
+								</h3>
+								<div
+									id={`${status.value}-tasks`}
+									inert={isCollapsed}
+									className={cn(
+										"grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
+										isCollapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
+									)}
+								>
+									<ul className="min-h-0 overflow-hidden">
+										{groupTasks.map((task) => (
+											<TaskRow
+												key={task.taskId}
+												task={task}
+												overdue={
+													task.taskDueDate !== "" &&
+													task.taskStatus !== "completed" &&
+													task.taskDueDate < today
+												}
+												selected={selected.has(task.taskId)}
+												showCheckbox={selectedTasks.length > 0}
+												onToggle={() => toggleSelected(task.taskId)}
+											/>
+										))}
+									</ul>
+								</div>
+							</section>
+						);
+					})}
+				</div>
 			) : (
-				<div className="mt-6 border border-dashed border-stroke px-4 py-10 text-center">
+				<div className="mt-6 px-4 py-10 text-center">
 					{normalizedQuery || filterCount ? (
 						<>
 							<NoResultsIllustration />
-							<p className="mt-5 font-medium text-foreground">
+							<p className="mt-5 text-2xl font-semibold text-foreground">
 								{normalizedQuery && filterCount
 									? `No tasks match "${query.trim()}" with these filters`
 									: normalizedQuery
@@ -519,9 +656,12 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 					) : (
 						<>
 							<NoTasksIllustration />
-							<p className="mt-5 font-medium text-foreground">No tasks yet</p>
+							<p className="mt-5 text-2xl font-semibold text-foreground">No tasks yet</p>
 							<p className="mt-1 mb-4 text-sub">Create your first task and it will show up here.</p>
-							<CreateTaskDialog />
+							<DialogTrigger handle={createTaskHandle} render={<Button />}>
+								<Plus />
+								Create task
+							</DialogTrigger>
 						</>
 					)}
 				</div>
@@ -532,6 +672,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 					<output className="tabular mr-auto font-medium">{selectedTasks.length} selected</output>
 					<Button
 						variant="secondary"
+						onClick={handleCompleteSelectedTasks}
 						disabled={selectedTasks.every((task) => task.taskStatus === "completed")}
 						className="max-sm:size-11 max-sm:has-[>svg]:px-0"
 					>
@@ -566,7 +707,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 							</div>
 							<DialogFooter className="flex-row justify-end">
 								<DialogClose render={<Button variant="secondary">Cancel</Button>} />
-								<Button variant="destructive">
+								<Button onClick={handleDeleteSelectedTasks} variant="destructive">
 									{selectedTasks.length === 1
 										? "Delete task"
 										: `Delete ${selectedTasks.length} tasks`}
@@ -660,7 +801,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 											}}
 											className="peer sr-only"
 										/>
-										<Check className="ml-auto opacity-0 peer-checked:opacity-100" />
+										<Check className="tick ml-auto" />
 									</label>
 								))}
 							</div>
@@ -697,7 +838,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 											}}
 											className="peer sr-only"
 										/>
-										<Check className="ml-auto opacity-0 peer-checked:opacity-100" />
+										<Check className="tick ml-auto" />
 									</label>
 								))}
 							</div>
@@ -734,7 +875,7 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 											}}
 											className="peer sr-only"
 										/>
-										<Check className="ml-auto opacity-0 peer-checked:opacity-100" />
+										<Check className="tick ml-auto" />
 									</label>
 								))}
 							</div>
@@ -743,19 +884,21 @@ export default function TaskList({ tasks }: { tasks: Task[] }) {
 				</DrawerContent>
 			</Drawer>
 
-			<TaskDetailsDialog />
+			<TaskDetailsDialog onEdit={onEdit} onDelete={onDelete} />
 		</section>
 	);
 }
 
 function TaskRow({
 	task,
+	card,
 	overdue,
 	selected,
 	showCheckbox,
 	onToggle,
 }: {
 	task: Task;
+	card?: boolean;
 	overdue: boolean;
 	selected: boolean;
 	showCheckbox: boolean;
@@ -768,34 +911,50 @@ function TaskRow({
 	return (
 		<li
 			className={cn(
-				"group relative grid h-11 grid-cols-[1rem_minmax(0,1fr)_1rem_3.25rem] items-center gap-x-3 px-3 hover:bg-highlight sm:grid-cols-[1rem_minmax(0,1fr)_5rem_9rem]",
+				"group relative grid items-center gap-x-3 hover:bg-highlight",
+				card
+					? "grid-cols-[auto_minmax(0,1fr)_auto] gap-x-0 gap-y-4 border border-stroke p-3"
+					: "h-11 grid-cols-[1rem_minmax(0,1fr)_1rem_3.25rem] px-3 sm:grid-cols-[1rem_minmax(0,1fr)_7rem_7rem]",
 				selected && "bg-active hover:bg-active",
 			)}
 		>
-			<label className="relative z-10 grid size-4 place-items-center before:absolute pointer-coarse:before:-inset-3.5">
+			<label
+				className={cn(
+					"relative z-10 grid size-4 place-items-center before:absolute pointer-coarse:before:-inset-3.5",
+					card &&
+						"col-start-1 row-start-1 mt-0.5 mr-3 self-start transition-[width,margin] duration-200 ease-out motion-reduce:transition-none",
+					card &&
+						!showCheckbox &&
+						"pointer-fine:not-group-hover:not-group-focus-within:mr-0 pointer-fine:not-group-hover:not-group-focus-within:w-0 pointer-fine:not-group-hover:not-group-focus-within:overflow-hidden",
+				)}
+			>
 				<input
 					type="checkbox"
 					aria-label={`Select ${task.taskName}`}
+					disabled={task.isCreating}
 					checked={selected}
 					onChange={onToggle}
 					className={cn(
 						"peer size-4 scroll-mb-24 cursor-pointer appearance-none border border-stroke-strong bg-surface outline-none transition-opacity",
 						"checked:border-primary checked:bg-primary focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/25",
 						"opacity-0 group-hover:opacity-100 checked:opacity-100 max-sm:opacity-100 pointer-coarse:opacity-100",
+						card && "group-focus-within:opacity-100",
 						showCheckbox && "opacity-100",
 					)}
 				/>
 				<Check
-					className="pointer-events-none absolute size-3 text-primary-foreground opacity-0 peer-checked:opacity-100"
+					className="tick pointer-events-none absolute size-3 text-primary-foreground"
 					strokeWidth={3}
 				/>
 			</label>
 
 			<DialogTrigger
+				disabled={task.isCreating}
 				handle={taskDetailsHandle}
 				payload={task}
 				className={cn(
-					"scroll-mb-24 cursor-pointer truncate text-left font-medium text-foreground outline-none",
+					"scroll-mb-24 cursor-pointer text-left font-medium text-foreground outline-none",
+					card ? "col-span-2 col-start-2 row-start-1 wrap-break-word" : "truncate",
 					"after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/25 focus-visible:after:ring-inset",
 					task.taskStatus === "completed" && "font-normal text-sub",
 				)}
@@ -803,16 +962,20 @@ function TaskRow({
 				{task.taskName}
 			</DialogTrigger>
 
-			<span className="flex items-center gap-2 text-sub">
+			<span className={cn("flex items-center gap-2 text-sub", card && "col-span-2")}>
 				<PriorityIcon className={cn("size-4 shrink-0", priority.color)} />
-				<span className="max-sm:sr-only">{priority.label}</span>
+				<span className={card ? undefined : "max-sm:sr-only"}>{priority.label}</span>
 			</span>
 
 			<span className={cn("text-right text-sub", overdue && "text-danger")}>
-				<span className={overdue ? "max-sm:sr-only" : "sr-only"}>
-					{overdue ? "Overdue · " : "Due "}
+				<span className={overdue && !card ? "max-sm:sr-only" : "sr-only"}>
+					{task.taskDueDate ? (overdue ? "Overdue · " : "Due ") : "No due date"}
 				</span>
-				<time dateTime={task.taskDueDate}>{formatDate(task.taskDueDate)}</time>
+				{task.taskDueDate ? (
+					<time dateTime={task.taskDueDate}>{formatDate(task.taskDueDate)}</time>
+				) : (
+					<span aria-hidden="true">—</span>
+				)}
 			</span>
 		</li>
 	);

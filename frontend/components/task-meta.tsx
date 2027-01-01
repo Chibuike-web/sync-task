@@ -10,11 +10,12 @@ import {
 	SquareExclamationPoint,
 } from "lucide-react";
 
+import type { TaskStatus, TaskPriority } from "@/lib/task";
 export const statusOptions = [
 	{ value: "not-started", label: "Not started", icon: CircleDashed, color: "text-soft" },
 	{ value: "in-progress", label: "In progress", icon: CircleDashedCheck, color: "text-progress" },
 	{ value: "completed", label: "Completed", icon: CircleCheck, color: "text-success" },
-];
+] satisfies { value: TaskStatus; label: string; icon: LucideIcon; color: string }[];
 
 export const priorityOptions = [
 	{ value: "none", label: "No priority", icon: CircleDashed, color: "text-soft" },
@@ -22,7 +23,7 @@ export const priorityOptions = [
 	{ value: "high", label: "High", icon: SignalHigh, color: "text-priority-high" },
 	{ value: "medium", label: "Medium", icon: SignalMedium, color: "text-priority-medium" },
 	{ value: "low", label: "Low", icon: SignalLow, color: "text-priority-low" },
-];
+] satisfies { value: TaskPriority; label: string; icon: LucideIcon; color: string }[];
 
 const hintFormat = new Intl.DateTimeFormat("en-GB", {
 	weekday: "short",
@@ -46,6 +47,7 @@ export function dueDateOptions(): {
 	const untilSunday = (7 - new Date().getDay()) % 7;
 	return [
 		{ value: "custom", label: "Custom", icon: Calendar },
+		{ value: "none", label: "No due date", icon: Calendar, date: "" },
 		{
 			value: "tomorrow",
 			label: "Tomorrow",

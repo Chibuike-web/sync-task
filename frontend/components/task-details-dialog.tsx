@@ -1,8 +1,8 @@
 "use client";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { Check, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { Check, Copy, X } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
 import { DoubleDateCalendar } from "@/components/double-date-calendar";
 import { PropertyMenu } from "@/components/property-menu";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import {
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { useVisibleHeight } from "@/lib/hooks/use-visible-height";
 import { cn } from "@/lib/utils";
-import type { Task } from "../lib/task";
+import type { TaskResult, Task, TaskEdit } from "@/lib/task";
 import {
 	customDueDateOption,
 	dueDateOptions,
@@ -40,17 +40,84 @@ import {
 
 export const taskDetailsHandle = DialogPrimitive.createHandle<Task>();
 
-export function TaskDetailsDialog() {
+export function TaskDetailsDialog({
+	onEdit,
+	onDelete,
+}: {
+	onEdit: (taskId: string, data: TaskEdit) => Promise<TaskResult>;
+	onDelete: (taskIds: string[]) => void;
+}) {
+	const [isSaving, startTransition] = useTransition();
+	const [saveError, setSaveError] = useState("");
+	function handleSave(taskId: string, data: TaskEdit) {
+		setSaveError("");
+		startTransition(async () => {
+			try {
+				const result = await onEdit(taskId, data);
+				if (result.status === "failed") {
+					setSaveError(result.error);
+					return;
+				}
+				taskDetailsHandle.close();
+			} catch (error) {
+				console.error(error);
+				setSaveError("Could not confirm changes. Check your tasks before trying again.");
+			}
+		});
+	}
 	return (
-		<DialogPrimitive.Root handle={taskDetailsHandle}>
-			{({ payload }) => payload && <TaskDetails key={payload.taskId} task={payload} />}
+		<DialogPrimitive.Root
+			handle={taskDetailsHandle}
+			onOpenChange={(open, details) => {
+				if (open) setSaveError("");
+				else if (isSaving && details.reason !== "imperative-action") details.cancel();
+			}}
+		>
+			{({ payload }) =>
+				payload && (
+					<TaskDetails
+						onEdit={handleSave}
+						isSaving={isSaving}
+						saveError={saveError}
+						onDelete={onDelete}
+						key={payload.taskId}
+						task={payload}
+					/>
+				)
+			}
 		</DialogPrimitive.Root>
 	);
 }
 
-function TaskDetails({ task }: { task: Task }) {
+function TaskDetails({
+	task,
+	onEdit,
+	isSaving,
+	saveError,
+	onDelete,
+}: {
+	task: Task;
+	onEdit: (taskId: string, data: TaskEdit) => void;
+	isSaving: boolean;
+	saveError: string;
+	onDelete: (taskIds: string[]) => void;
+}) {
 	const isPhone = useMediaQuery("(width < 40rem)");
 	const visibleHeight = useVisibleHeight();
+	const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+	const copyTimeout = useRef<number | undefined>(undefined);
+
+	async function handleCopyTaskId() {
+		try {
+			await navigator.clipboard.writeText(task.taskId);
+			setCopyStatus("copied");
+		} catch {
+			setCopyStatus("failed");
+		}
+		window.clearTimeout(copyTimeout.current);
+		copyTimeout.current = window.setTimeout(() => setCopyStatus("idle"), 2000);
+	}
+
 	const [name, setName] = useState(task.taskName);
 	const [description, setDescription] = useState(task.taskDescription);
 	const [status, setStatus] = useState(
@@ -66,12 +133,13 @@ function TaskDetails({ task }: { task: Task }) {
 	const [isCustomDateOpen, setIsCustomDateOpen] = useState(false);
 	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
 	const popupRef = useRef<HTMLDivElement>(null);
+	const isDeletedRef = useRef(false);
 	const nameInputRef = useRef<HTMLInputElement>(null);
 	const dueDateTriggerRef = useRef<HTMLButtonElement>(null);
 	const customDateRef = useRef<HTMLDivElement>(null);
 
 	const due = dueDate?.date ?? task.taskDueDate;
-	const days = spanInDays(task.taskStartDate, due);
+	const days = due ? spanInDays(task.taskStartDate, due) : null;
 	const started = status.value !== "not-started";
 	const completed = status.value === "completed";
 	const hasUnsavedChanges =
@@ -81,15 +149,24 @@ function TaskDetails({ task }: { task: Task }) {
 		priority.value !== task.taskPriority ||
 		due !== task.taskDueDate;
 
+	function handleSave() {
+		onEdit(task.taskId, {
+			taskName: name,
+			taskDescription: description,
+			taskStatus: status.value,
+			taskPriority: priority.value,
+			taskDueDate: due,
+		});
+	}
 	const startMs = Date.parse(`${task.taskStartDate}T00:00:00Z`);
-	const dueMs = Date.parse(`${due}T00:00:00Z`);
+	const dueMs = due ? Date.parse(`${due}T00:00:00Z`) : startMs;
 	const todayMs = Date.parse(`${today}T00:00:00Z`);
 	const from = completed ? startMs : Math.min(startMs, todayMs);
 	const to = completed ? dueMs : Math.max(dueMs, todayMs);
 	const at = (ms: number) => ((ms - from) / Math.max(to - from, 1)) * 100;
 	const daysToStart = Math.round((startMs - todayMs) / 86_400_000);
 	const daysLeft = Math.round((dueMs - todayMs) / 86_400_000);
-	const overdue = !completed && daysLeft < 0;
+	const overdue = !!due && !completed && daysLeft < 0;
 	const scheduleNote = completed
 		? "Completed"
 		: daysToStart > 0
@@ -113,18 +190,18 @@ function TaskDetails({ task }: { task: Task }) {
 			note: started
 				? "Work began on this task"
 				: `Planned for ${formatLongDate(task.taskStartDate)}`,
-			state: started ? "done" : "current",
+			state: completed ? "done" : started ? "current" : "upcoming",
 		},
 		{
 			label: "Completed",
-			note: completed ? "Marked as complete" : `Due ${formatLongDate(due)}`,
-			state: completed ? "done" : started ? "current" : "upcoming",
+			note: completed ? "Marked as complete" : due ? `Due ${formatLongDate(due)}` : "No due date",
+			state: completed ? "done" : "upcoming",
 		},
 	];
 
 	const calendar = (
 		<DoubleDateCalendar
-			value={due}
+			value={due || null}
 			earliestDate={task.taskStartDate}
 			onSelect={(date) => {
 				setDueDate(customDueDateOption(date));
@@ -140,6 +217,7 @@ function TaskDetails({ task }: { task: Task }) {
 			style={isPhone ? { height: visibleHeight } : undefined}
 			showCloseButton={false}
 			initialFocus={(openType) => (openType === "touch" ? popupRef.current : nameInputRef.current)}
+			finalFocus={() => (isDeletedRef.current ? document.getElementById("tasks-heading") : true)}
 		>
 			<DialogHeader className="flex-row items-center justify-start gap-3 py-2 pr-2 max-sm:h-14 max-sm:gap-2 max-sm:px-6">
 				<DialogTitle>Task details</DialogTitle>
@@ -151,6 +229,7 @@ function TaskDetails({ task }: { task: Task }) {
 						<Button
 							variant="ghost"
 							size="icon-sm"
+							disabled={isSaving}
 							aria-label="Close"
 							className="ml-auto text-sub max-sm:order-first max-sm:-ml-2"
 						/>
@@ -160,7 +239,10 @@ function TaskDetails({ task }: { task: Task }) {
 				</DialogClose>
 			</DialogHeader>
 
-			<div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain sm:grid-cols-[minmax(0,1fr)_17rem] sm:grid-rows-[auto_1fr]">
+			<div
+				inert={isSaving}
+				className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain sm:grid-cols-[minmax(0,1fr)_17rem] sm:grid-rows-[auto_1fr]"
+			>
 				<div className="px-5 pt-3 max-sm:px-6 max-sm:pt-4 sm:col-start-1 sm:pt-5">
 					<input
 						ref={nameInputRef}
@@ -238,7 +320,7 @@ function TaskDetails({ task }: { task: Task }) {
 								overdue && "text-destructive",
 							)}
 						>
-							{formatLongDate(due)}
+							{due ? formatLongDate(due) : "No due date"}
 						</PropertyMenu>
 						{isPhone ? (
 							<Drawer open={isCustomDateOpen} onOpenChange={setIsCustomDateOpen}>
@@ -290,66 +372,91 @@ function TaskDetails({ task }: { task: Task }) {
 						)}
 					</dd>
 
-					<dt className="text-soft">Duration</dt>
-					<dd className="tabular flex h-8 items-center px-2 text-foreground">
-						{days} {days === 1 ? "day" : "days"}
-					</dd>
-
+					{days !== null && (
+						<>
+							<dt className="text-soft">Duration</dt>
+							<dd className="tabular flex h-8 items-center px-2 text-foreground">
+								{days} {days === 1 ? "day" : "days"}
+							</dd>
+						</>
+					)}
 					<dt className="text-soft">Task ID</dt>
-					<dd className="flex h-8 min-w-0 items-center px-2 text-foreground">
-						<span className="truncate">#{task.taskId}</span>
+					<dd className="min-w-0">
+						<button
+							type="button"
+							aria-label="Copy task ID"
+							title={task.taskId}
+							onClick={handleCopyTaskId}
+							className="flex h-8 max-w-full items-center gap-2 px-2 text-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							<span className="truncate">#{task.taskId.slice(0, 8)}…</span>
+							<span aria-hidden="true" className="relative size-4 shrink-0 text-sub">
+								<Copy
+									className={cn(
+										"absolute inset-0 size-4 motion-safe:transition-[opacity,filter,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+										copyStatus === "copied" && "scale-25 opacity-0 blur-xs",
+									)}
+								/>
+								{copyStatus === "copied" && <Check className="tick-in absolute inset-0 size-4" />}
+							</span>
+						</button>
+						<output className={copyStatus === "failed" ? "px-2 text-xs text-danger" : "sr-only"}>
+							{copyStatus === "copied" && "Task ID copied"}
+							{copyStatus === "failed" && "Could not copy ID"}
+						</output>
 					</dd>
 				</dl>
 
 				<div className="p-5 max-sm:px-6 sm:col-start-1 sm:pt-7 sm:pb-6">
-					<section aria-labelledby="schedule-heading">
-						<div className="flex items-baseline justify-between gap-4">
-							<h3 id="schedule-heading" className="font-medium text-foreground">
-								Schedule
-							</h3>
-							<p className={cn("tabular text-sub", overdue && "font-medium text-destructive")}>
-								{scheduleNote}
-							</p>
-						</div>
-						<div aria-hidden="true" className="relative mt-3 h-2 bg-canvas">
-							<span
-								className={cn(
-									"absolute inset-y-0 min-w-1 bg-stroke-strong",
-									completed && "bg-success",
+					{due && (
+						<section aria-labelledby="schedule-heading">
+							<div className="flex items-baseline justify-between gap-4">
+								<h3 id="schedule-heading" className="font-medium text-foreground">
+									Schedule
+								</h3>
+								<p className={cn("tabular text-sub", overdue && "font-medium text-destructive")}>
+									{scheduleNote}
+								</p>
+							</div>
+							<div aria-hidden="true" className="relative mt-3 h-2 bg-canvas">
+								<span
+									className={cn(
+										"absolute inset-y-0 min-w-1 bg-stroke-strong",
+										completed && "bg-success",
+									)}
+									style={{ left: `${at(startMs)}%`, width: `${at(dueMs) - at(startMs)}%` }}
+								/>
+								{started && !completed && todayMs > startMs && (
+									<span
+										className="absolute inset-y-0 bg-primary"
+										style={{
+											left: `${at(startMs)}%`,
+											width: `${at(Math.min(todayMs, dueMs)) - at(startMs)}%`,
+										}}
+									/>
 								)}
-								style={{ left: `${at(startMs)}%`, width: `${at(dueMs) - at(startMs)}%` }}
-							/>
-							{started && !completed && todayMs > startMs && (
-								<span
-									className="absolute inset-y-0 bg-primary"
-									style={{
-										left: `${at(startMs)}%`,
-										width: `${at(Math.min(todayMs, dueMs)) - at(startMs)}%`,
-									}}
-								/>
-							)}
-							{overdue && (
-								<span
-									className="absolute inset-y-0 right-0 bg-destructive/70"
-									style={{ left: `${at(dueMs)}%` }}
-								/>
-							)}
-							{!completed && (
-								<span
-									className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-foreground"
-									style={{ left: `${at(todayMs)}%` }}
-								/>
-							)}
-						</div>
-						<div className="mt-2 flex justify-between text-xs text-soft">
-							<span>
-								{!completed && todayMs < startMs ? "Today" : formatDate(task.taskStartDate)}
-							</span>
-							<span className="tabular">{overdue ? "Today" : formatDate(due)}</span>
-						</div>
-					</section>
-
-					<section aria-labelledby="activity-heading" className="mt-6 sm:mt-8">
+								{overdue && (
+									<span
+										className="absolute inset-y-0 right-0 bg-destructive/70"
+										style={{ left: `${at(dueMs)}%` }}
+									/>
+								)}
+								{!completed && (
+									<span
+										className="absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-foreground"
+										style={{ left: `${at(todayMs)}%` }}
+									/>
+								)}
+							</div>
+							<div className="mt-2 flex justify-between text-xs text-soft">
+								<span>
+									{!completed && todayMs < startMs ? "Today" : formatDate(task.taskStartDate)}
+								</span>
+								<span className="tabular">{overdue ? "Today" : formatDate(due)}</span>
+							</div>
+						</section>
+					)}
+					<section aria-labelledby="activity-heading" className={due ? "mt-6 sm:mt-8" : undefined}>
 						<h3 id="activity-heading" className="font-medium text-foreground">
 							Activity
 						</h3>
@@ -365,21 +472,35 @@ function TaskDetails({ task }: { task: Task }) {
 											)}
 										/>
 									)}
-									<span
-										className={cn(
-											"mt-0.5 grid size-4 shrink-0 place-items-center rounded-full",
-											step.state === "done" && "bg-success",
-											step.state === "current" && "border-[1.5px] border-foreground",
-											step.state === "upcoming" && "border-[1.5px] border-stroke-strong",
-										)}
-									>
-										{step.state === "done" && (
+									{step.state === "done" ? (
+										<span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-success">
 											<Check className="size-2.5 text-surface" strokeWidth={3} />
-										)}
-										{step.state === "current" && (
-											<span className="size-1.5 rounded-full bg-foreground" />
-										)}
-									</span>
+										</span>
+									) : (
+										<svg
+											aria-hidden="true"
+											viewBox="0 0 24 24"
+											className={cn(
+												"mt-0.5 size-4 shrink-0",
+												step.state === "current"
+													? "text-progress motion-safe:animate-[spin_1.1s_linear_infinite]"
+													: "text-soft",
+											)}
+										>
+											<circle
+												cx="12"
+												cy="12"
+												r="10"
+												fill="none"
+												stroke="currentColor"
+												strokeWidth="2"
+												strokeDasharray={step.state === "upcoming" ? "2.62 2.62" : undefined}
+											/>
+											{step.state === "current" && (
+												<path fill="currentColor" d="M12 6a6 6 0 0 1 0 12Z" />
+											)}
+										</svg>
+									)}
 									<div className="min-w-0">
 										<p>
 											<span className="sr-only">
@@ -410,10 +531,15 @@ function TaskDetails({ task }: { task: Task }) {
 					</section>
 				</div>
 			</div>
-
+			{saveError && (
+				<p role="alert" className="px-5 text-danger">
+					{saveError}
+				</p>
+			)}
 			<DialogFooter className="flex-row border-t border-stroke max-sm:px-6">
 				<Dialog>
 					<DialogTrigger
+						disabled={isSaving}
 						render={
 							<Button
 								variant="ghost"
@@ -432,13 +558,22 @@ function TaskDetails({ task }: { task: Task }) {
 						</div>
 						<DialogFooter className="flex-row justify-end">
 							<DialogClose render={<Button variant="secondary">Cancel</Button>} />
-							<Button variant="destructive">Delete task</Button>
+							<Button
+								onClick={() => {
+									isDeletedRef.current = true;
+									onDelete([task.taskId]);
+									taskDetailsHandle.close();
+								}}
+								variant="destructive"
+							>
+								Delete task
+							</Button>
 						</DialogFooter>
 					</DialogContent>
 				</Dialog>
 				<Button
 					variant="secondary"
-					disabled={!hasUnsavedChanges}
+					disabled={isSaving || !hasUnsavedChanges}
 					onClick={() => {
 						setName(task.taskName);
 						setDescription(task.taskDescription);
@@ -454,10 +589,18 @@ function TaskDetails({ task }: { task: Task }) {
 				>
 					Discard
 				</Button>
-				<Button disabled={!hasUnsavedChanges} className="sm:hidden">
+				<Button
+					onClick={handleSave}
+					disabled={isSaving || !name.trim() || !hasUnsavedChanges}
+					className="sm:hidden"
+				>
 					Save
 				</Button>
-				<Button disabled={!hasUnsavedChanges} className="max-sm:hidden">
+				<Button
+					onClick={handleSave}
+					disabled={isSaving || !name.trim() || !hasUnsavedChanges}
+					className="max-sm:hidden"
+				>
 					Save changes
 				</Button>
 			</DialogFooter>

@@ -1,7 +1,8 @@
 "use client";
 
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { CalendarPlus, Plus, X } from "lucide-react";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useRef, useState, useTransition } from "react";
 import { DoubleDateCalendar } from "@/components/double-date-calendar";
 import { PropertyMenu } from "@/components/property-menu";
 import { Button } from "@/components/ui/button";
@@ -22,15 +23,50 @@ import {
 	DrawerPortal,
 	DrawerTitle,
 } from "@/components/ui/drawer";
+import type { TaskResult, NewTask } from "@/lib/task";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
+import { useVisibleHeight } from "@/lib/hooks/use-visible-height";
 import { customDueDateOption, dueDateOptions, priorityOptions, statusOptions } from "./task-meta";
 
-export function CreateTaskDialog() {
+export const createTaskHandle = DialogPrimitive.createHandle();
+
+export function CreateTaskDialog({
+	onCreate,
+}: {
+	onCreate: (data: NewTask) => Promise<TaskResult>;
+}) {
 	const popupRef = useRef<HTMLDivElement>(null);
 	const nameInputRef = useRef<HTMLInputElement>(null);
+	const isPhone = useMediaQuery("(width < 40rem)");
+	const visibleHeight = useVisibleHeight();
 
+	const [isCreating, startTransition] = useTransition();
+	const [createError, setCreateError] = useState("");
+
+	function handleCreate(data: NewTask) {
+		setCreateError("");
+		startTransition(async () => {
+			try {
+				const result = await onCreate(data);
+				if (result.status === "failed") {
+					setCreateError(result.error);
+					return;
+				}
+				createTaskHandle.close();
+			} catch (error) {
+				console.error(error);
+				setCreateError("Could not confirm creation. Check your tasks before trying again.");
+			}
+		});
+	}
 	return (
-		<Dialog>
+		<Dialog
+			handle={createTaskHandle}
+			onOpenChange={(open, details) => {
+				if (open) setCreateError("");
+				else if (isCreating && details.reason !== "imperative-action") details.cancel();
+			}}
+		>
 			<DialogTrigger render={<Button />}>
 				<Plus />
 				Create task
@@ -38,18 +74,34 @@ export function CreateTaskDialog() {
 			<DialogContent
 				ref={popupRef}
 				className="max-w-160 max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:translate-none max-sm:border-0"
+				style={isPhone ? { height: visibleHeight } : undefined}
 				showCloseButton={false}
 				initialFocus={(openType) =>
 					openType === "touch" ? popupRef.current : nameInputRef.current
 				}
 			>
-				<CreateTaskForm nameInputRef={nameInputRef} />
+				<CreateTaskForm
+					onCreate={handleCreate}
+					isCreating={isCreating}
+					createError={createError}
+					nameInputRef={nameInputRef}
+				/>
 			</DialogContent>
 		</Dialog>
 	);
 }
 
-function CreateTaskForm({ nameInputRef }: { nameInputRef: RefObject<HTMLInputElement | null> }) {
+function CreateTaskForm({
+	nameInputRef,
+	onCreate,
+	isCreating,
+	createError,
+}: {
+	onCreate: (data: NewTask) => void;
+	isCreating: boolean;
+	createError: string;
+	nameInputRef: RefObject<HTMLInputElement | null>;
+}) {
 	const isPhone = useMediaQuery("(width < 40rem)");
 	const [status, setStatus] = useState(statusOptions[0]);
 	const [priority, setPriority] = useState(priorityOptions[0]);
@@ -59,9 +111,24 @@ function CreateTaskForm({ nameInputRef }: { nameInputRef: RefObject<HTMLInputEle
 	const dueDateTriggerRef = useRef<HTMLButtonElement>(null);
 	const customDateRef = useRef<HTMLDivElement>(null);
 
+	const [name, setName] = useState("");
+	const [description, setDescription] = useState("");
+	const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
+	const disabled = isCreating || !name.trim();
+	function handleCreate() {
+		onCreate({
+			taskName: name,
+			taskDescription: description,
+			taskStatus: status.value,
+			taskPriority: priority.value,
+			taskStartDate: today,
+			taskDueDate: dueDate?.date ?? "",
+		});
+	}
 	const calendar = (
 		<DoubleDateCalendar
-			value={dueDate?.date ?? null}
+			earliestDate={today}
+			value={dueDate?.date || null}
 			onSelect={(date) => {
 				setDueDate(customDueDateOption(date));
 				setIsCustomDateOpen(false);
@@ -78,6 +145,7 @@ function CreateTaskForm({ nameInputRef }: { nameInputRef: RefObject<HTMLInputEle
 						<Button
 							variant="ghost"
 							size="icon-sm"
+							disabled={isCreating}
 							aria-label="Close"
 							className="ml-auto text-sub max-sm:order-first max-sm:-ml-2"
 						/>
@@ -85,24 +153,42 @@ function CreateTaskForm({ nameInputRef }: { nameInputRef: RefObject<HTMLInputEle
 				>
 					<X />
 				</DialogClose>
-				<Button className="ml-auto sm:hidden">Create</Button>
+				<Button disabled={disabled} onClick={handleCreate} className="ml-auto sm:hidden">
+					Create
+				</Button>
 			</DialogHeader>
 
-			<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 max-sm:flex-initial max-sm:px-6">
+			<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 max-sm:px-6">
 				<input
+					readOnly={isCreating}
 					ref={nameInputRef}
+					required
+					value={name}
+					onChange={(event) => setName(event.target.value)}
 					aria-label="Task name"
 					placeholder="Task name"
 					className="-mx-2 w-[calc(100%+1rem)] bg-transparent px-2 py-1 text-lg font-medium text-foreground outline-none placeholder:text-faint hover:bg-canvas dark:hover:bg-highlight focus-visible:bg-canvas dark:focus-visible:bg-highlight"
 				/>
 				<textarea
+					readOnly={isCreating}
+					value={description}
+					onChange={(event) => setDescription(event.target.value)}
 					aria-label="Description"
 					placeholder="Add description…"
 					className="-mx-2 mt-1 block field-sizing-content min-h-25 w-[calc(100%+1rem)] resize-none bg-transparent px-2 py-1 text-sm text-sub outline-none placeholder:text-faint hover:bg-canvas dark:hover:bg-highlight focus-visible:bg-canvas dark:focus-visible:bg-highlight"
 				/>
 			</div>
 
-			<div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-2 max-sm:px-6">
+			{createError && (
+				<p className="px-4 text-danger max-sm:px-6 max-sm:pb-2" role="alert">
+					{createError}
+				</p>
+			)}
+
+			<div
+				inert={isCreating}
+				className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-2 max-sm:border-t max-sm:border-stroke max-sm:bg-canvas max-sm:px-6 max-sm:py-3"
+			>
 				<PropertyMenu
 					label="Status"
 					placeholder="Change status to…"
@@ -190,10 +276,17 @@ function CreateTaskForm({ nameInputRef }: { nameInputRef: RefObject<HTMLInputEle
 					</Dialog>
 				)}
 			</div>
-
 			<DialogFooter className="flex-row justify-end pt-4.5 max-sm:hidden">
-				<DialogClose render={<Button variant="secondary">Cancel</Button>} />
-				<Button>Create task</Button>
+				<DialogClose
+					render={
+						<Button disabled={isCreating} variant="secondary">
+							Cancel
+						</Button>
+					}
+				/>
+				<Button disabled={disabled} onClick={handleCreate}>
+					Create task
+				</Button>
 			</DialogFooter>
 		</>
 	);
