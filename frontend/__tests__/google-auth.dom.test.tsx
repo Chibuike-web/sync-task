@@ -13,7 +13,11 @@ beforeEach(() => {
 describe("Continue with Google", () => {
 	test("asks the auth server for a Google sign-in link and blocks repeat clicks while waiting", async () => {
 		let resolve!: (response: Response) => void;
-		request.mockReturnValueOnce(new Promise<Response>((done) => { resolve = done; }));
+		request.mockReturnValueOnce(
+			new Promise<Response>((done) => {
+				resolve = done;
+			}),
+		);
 		const user = userEvent.setup();
 		render(<GoogleAuthButton />);
 		const button = screen.getByRole("button", { name: "Google" });
@@ -25,11 +29,15 @@ describe("Continue with Google", () => {
 		const [url, options] = request.mock.calls[0];
 		expect(new URL(String(url)).pathname).toBe("/auth/google");
 		expect(options?.credentials).toBe("include");
-		await act(async () => resolve(Response.json({ error: "Google sign-in is unavailable" }, { status: 500 })));
+		await act(async () =>
+			resolve(Response.json({ error: "Google sign-in is unavailable" }, { status: 500 })),
+		);
 	});
 
 	test("explains a failed start and lets the user try again", async () => {
-		request.mockResolvedValueOnce(Response.json({ error: "Google sign-in is unavailable" }, { status: 500 }));
+		request.mockResolvedValueOnce(
+			Response.json({ error: "Google sign-in is unavailable" }, { status: 500 }),
+		);
 		const user = userEvent.setup();
 		render(<GoogleAuthButton />);
 		await user.click(screen.getByRole("button", { name: "Google" }));

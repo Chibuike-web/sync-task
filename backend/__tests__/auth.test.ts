@@ -14,20 +14,38 @@ beforeAll(async () => {
 		stdio: ["ignore", "ignore", "inherit", "ipc"],
 	});
 	const port = await new Promise<number>((resolve, reject) => {
-		const timeout = setTimeout(() => { server.kill(); reject(new Error("Test server startup timed out")); }, 15000);
-		server.once("message", (message: { port: number }) => { clearTimeout(timeout); resolve(message.port); });
-		server.once("error", (error) => { clearTimeout(timeout); reject(error); });
-		server.once("exit", (code) => { clearTimeout(timeout); reject(new Error(`Test server exited: ${code}`)); });
+		const timeout = setTimeout(() => {
+			server.kill();
+			reject(new Error("Test server startup timed out"));
+		}, 15000);
+		server.once("message", (message: { port: number }) => {
+			clearTimeout(timeout);
+			resolve(message.port);
+		});
+		server.once("error", (error) => {
+			clearTimeout(timeout);
+			reject(error);
+		});
+		server.once("exit", (code) => {
+			clearTimeout(timeout);
+			reject(new Error(`Test server exited: ${code}`));
+		});
 	});
 	baseUrl = `http://127.0.0.1:${port}`;
-	const { response } = await signUp({ email: "sync.task.demo@example.com", password: "SyncTask2026!" });
+	const { response } = await signUp({
+		email: "sync.task.demo@example.com",
+		password: "SyncTask2026!",
+	});
 	expect(response.status).toBe(200);
 }, 20000);
 afterAll(async () => {
 	if (!server || server.exitCode !== null || server.killed) return;
 	await new Promise<void>((resolve) => {
 		const timeout = setTimeout(() => server.kill(), 3000);
-		server.once("exit", () => { clearTimeout(timeout); resolve(); });
+		server.once("exit", () => {
+			clearTimeout(timeout);
+			resolve();
+		});
 		server.send("stop");
 	});
 });
@@ -64,18 +82,26 @@ async function profile(signInResponse: Response) {
 
 describe("POST /sign-up", () => {
 	test("rejects a second account for an existing email without replacing the original password", async () => {
-		const credentials = { email: `existing-${crypto.randomUUID()}@example.com`, password: "original-pass" };
+		const credentials = {
+			email: `existing-${crypto.randomUUID()}@example.com`,
+			password: "original-pass",
+		};
 		expect((await signUp(credentials)).response.status).toBe(200);
 
 		const { response } = await signUp({ email: credentials.email, password: "replacement-pass" });
 		expect(response.status).toBe(409);
 
 		expect((await signIn(credentials)).response.status).toBe(200);
-		expect((await signIn({ email: credentials.email, password: "replacement-pass" })).response.status).toBe(401);
+		expect(
+			(await signIn({ email: credentials.email, password: "replacement-pass" })).response.status,
+		).toBe(401);
 	});
 
 	test("registers a user who can then sign in and see their own profile", async () => {
-		const credentials = { email: `signup-${crypto.randomUUID()}@example.com`, password: "password123" };
+		const credentials = {
+			email: `signup-${crypto.randomUUID()}@example.com`,
+			password: "password123",
+		};
 		const { response } = await signUp({ ...credentials, firstName: "Ada", lastName: "Lovelace" });
 		expect(response.status).toBe(200);
 
@@ -83,11 +109,18 @@ describe("POST /sign-up", () => {
 		expect(signInResponse.status).toBe(200);
 		const { response: profileResponse, body } = await profile(signInResponse);
 		expect(profileResponse.status).toBe(200);
-		expect(body).toMatchObject({ id: signInBody.id, email: credentials.email, name: "Ada Lovelace" });
+		expect(body).toMatchObject({
+			id: signInBody.id,
+			email: credentials.email,
+			name: "Ada Lovelace",
+		});
 	});
 
 	test("a user who skips the optional names gets a profile without placeholder text", async () => {
-		const credentials = { email: `nameless-${crypto.randomUUID()}@example.com`, password: "password123" };
+		const credentials = {
+			email: `nameless-${crypto.randomUUID()}@example.com`,
+			password: "password123",
+		};
 		expect((await signUp(credentials)).response.status).toBe(200);
 
 		const { response: signInResponse } = await signIn(credentials);
@@ -230,17 +263,19 @@ describe("GET /tasks", () => {
 
 		expect(createResponse.status).toBe(200);
 		expect(createdTask.taskId).toBeTruthy();
-expect(createdTask.taskStatus).toBe("not-started");
+		expect(createdTask.taskStatus).toBe("not-started");
 
 		try {
 			const response = await fetch(`${baseUrl}/tasks`, {
 				headers: { Cookie: cookie ?? "" },
 			});
-			const {tasks:body} = await response.json();
+			const { tasks: body } = await response.json();
 
 			expect(response.status).toBe(200);
 			expect(Array.isArray(body)).toBe(true);
-			expect(body.some((task: { taskId: string }) => task.taskId === createdTask.taskId)).toBe(true);
+			expect(body.some((task: { taskId: string }) => task.taskId === createdTask.taskId)).toBe(
+				true,
+			);
 			expect(body.every((task: { userId: string }) => task.userId === signInBody.id)).toBe(true);
 		} finally {
 			await fetch(`${baseUrl}/${createdTask.taskId}`, {
@@ -278,7 +313,7 @@ describe("POST /tasks", () => {
 			headers: { "Content-Type": "application/json", Cookie: cookie ?? "" },
 			body: JSON.stringify(taskData),
 		});
-		const {task:body} = await response.json();
+		const { task: body } = await response.json();
 
 		try {
 			expect(response.status).toBe(200);
@@ -387,8 +422,14 @@ describe("PUT /:taskId", () => {
 			expect(updatedTask.taskPriority).toBe("high");
 			const persistedResponse = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: cookie! } });
 			expect(persistedResponse.status).toBe(200);
-			const persisted = ((await persistedResponse.json()).tasks).find((task: { taskId: string }) => task.taskId === createdTask.taskId);
-			expect(persisted).toMatchObject({ ...createdTask, taskName: updatedTaskName, taskPriority: "high" });
+			const persisted = (await persistedResponse.json()).tasks.find(
+				(task: { taskId: string }) => task.taskId === createdTask.taskId,
+			);
+			expect(persisted).toMatchObject({
+				...createdTask,
+				taskName: updatedTaskName,
+				taskPriority: "high",
+			});
 		} finally {
 			await fetch(`${baseUrl}/${createdTask.taskId}`, {
 				method: "DELETE",
@@ -519,7 +560,10 @@ describe("PUT /:taskId", () => {
 			expect(completedTask.taskStatus).toBe("completed");
 			const persistedResponse = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: cookie! } });
 			expect(persistedResponse.status).toBe(200);
-			expect((await persistedResponse.json()).tasks).toContainEqual({ ...createdTask, taskStatus: "completed" });
+			expect((await persistedResponse.json()).tasks).toContainEqual({
+				...createdTask,
+				taskStatus: "completed",
+			});
 		} finally {
 			await fetch(`${baseUrl}/${createdTask.taskId}`, {
 				method: "DELETE",
@@ -667,7 +711,10 @@ describe("DELETE /:taskId", () => {
 });
 
 async function createSignedInOwner() {
-	const credentials = { email: `owner-${crypto.randomUUID()}@example.com`, password: "password123" };
+	const credentials = {
+		email: `owner-${crypto.randomUUID()}@example.com`,
+		password: "password123",
+	};
 	const { response: registration } = await signUp(credentials);
 	expect(registration.status).toBe(200);
 	const { response, body } = await signIn(credentials);
@@ -676,53 +723,83 @@ async function createSignedInOwner() {
 }
 
 describe("Session and ownership behavior", () => {
- test.each(["before", "after"])("accepts a valid session with an unrelated cookie %s it", async (position) => {
-  const { response, body } = await signIn({ email: "sync.task.demo@example.com", password: "SyncTask2026!" });
-  expect(response.status).toBe(200);
-  const session = response.headers.get("set-cookie")!.split(";")[0];
-  const cookie = position === "before" ? `theme=dark; ${session}` : `${session}; theme=dark`;
-  const profileResponse = await fetch(`${baseUrl}/user`, { headers: { Cookie: cookie } });
-  expect(profileResponse.status).toBe(200);
-  expect(await profileResponse.json()).toMatchObject({ id: body.id, email: "sync.task.demo@example.com" });
- });
+	test.each(["before", "after"])(
+		"accepts a valid session with an unrelated cookie %s it",
+		async (position) => {
+			const { response, body } = await signIn({
+				email: "sync.task.demo@example.com",
+				password: "SyncTask2026!",
+			});
+			expect(response.status).toBe(200);
+			const session = response.headers.get("set-cookie")!.split(";")[0];
+			const cookie = position === "before" ? `theme=dark; ${session}` : `${session}; theme=dark`;
+			const profileResponse = await fetch(`${baseUrl}/user`, { headers: { Cookie: cookie } });
+			expect(profileResponse.status).toBe(200);
+			expect(await profileResponse.json()).toMatchObject({
+				id: body.id,
+				email: "sync.task.demo@example.com",
+			});
+		},
+	);
 
- test("each user receives exactly their own tasks, even when creation claims another owner", async () => {
-  const userA = await createSignedInOwner();
-  const userB = await createSignedInOwner();
-  async function create(owner: typeof userA, claimedOwner: string) {
-   const data = { taskName: `Private ${owner.id}`, taskDescription: "Private work", taskStatus: "not-started", taskPriority: "medium", taskStartDate: "2026-09-10", taskDueDate: "2026-09-11" };
-   const response = await fetch(`${baseUrl}/tasks`, { method: "POST", headers: { Cookie: owner.cookie, "Content-Type": "application/json" }, body: JSON.stringify({ ...data, userId: claimedOwner }) });
-   expect(response.status).toBe(200);
-   const {task:body} = await response.json();
-   expect(body).toMatchObject({ ...data, userId: owner.id });
-   return body;
-  }
-  const taskA = await create(userA, userB.id);
-  const taskB = await create(userB, userA.id);
-  for (const [owner, task] of [[userA, taskA], [userB, taskB]] as const) {
-   const response = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: owner.cookie } });
-   expect(response.status).toBe(200);
-   expect(await response.json()).toEqual({status:"success",tasks:[task]});
-  }
-  for (const action of ["complete", "delete"]) {
-   const response = await fetch(`${baseUrl}/tasks/bulk`, {
-    method: "POST",
-    headers: { Cookie: userA.cookie, "Content-Type": "application/json" },
-    body: JSON.stringify({ action, taskIds: [taskA.taskId, taskB.taskId] }),
-   });
-   expect(response.status).toBe(404);
-   for (const [owner, task] of [[userA, taskA], [userB, taskB]] as const) {
-    const read = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: owner.cookie } });
-    expect((await read.json()).tasks).toEqual([task]);
-   }
-  }
-  const rejectedDelete = await fetch(`${baseUrl}/${taskA.taskId}`, { method: "DELETE" });
-  expect(rejectedDelete.status).toBe(401);
-  const rejectedUpdate = await fetch(`${baseUrl}/${taskA.taskId}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: { taskName: "Changed without a session" } }) });
-  expect(rejectedUpdate.status).toBe(401);
-  const remaining = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: userA.cookie } });
-  expect((await remaining.json()).tasks).toEqual([taskA]);
- });
+	test("each user receives exactly their own tasks, even when creation claims another owner", async () => {
+		const userA = await createSignedInOwner();
+		const userB = await createSignedInOwner();
+		async function create(owner: typeof userA, claimedOwner: string) {
+			const data = {
+				taskName: `Private ${owner.id}`,
+				taskDescription: "Private work",
+				taskStatus: "not-started",
+				taskPriority: "medium",
+				taskStartDate: "2026-09-10",
+				taskDueDate: "2026-09-11",
+			};
+			const response = await fetch(`${baseUrl}/tasks`, {
+				method: "POST",
+				headers: { Cookie: owner.cookie, "Content-Type": "application/json" },
+				body: JSON.stringify({ ...data, userId: claimedOwner }),
+			});
+			expect(response.status).toBe(200);
+			const { task: body } = await response.json();
+			expect(body).toMatchObject({ ...data, userId: owner.id });
+			return body;
+		}
+		const taskA = await create(userA, userB.id);
+		const taskB = await create(userB, userA.id);
+		for (const [owner, task] of [
+			[userA, taskA],
+			[userB, taskB],
+		] as const) {
+			const response = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: owner.cookie } });
+			expect(response.status).toBe(200);
+			expect(await response.json()).toEqual({ status: "success", tasks: [task] });
+		}
+		for (const action of ["complete", "delete"]) {
+			const response = await fetch(`${baseUrl}/tasks/bulk`, {
+				method: "POST",
+				headers: { Cookie: userA.cookie, "Content-Type": "application/json" },
+				body: JSON.stringify({ action, taskIds: [taskA.taskId, taskB.taskId] }),
+			});
+			expect(response.status).toBe(404);
+			for (const [owner, task] of [
+				[userA, taskA],
+				[userB, taskB],
+			] as const) {
+				const read = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: owner.cookie } });
+				expect((await read.json()).tasks).toEqual([task]);
+			}
+		}
+		const rejectedDelete = await fetch(`${baseUrl}/${taskA.taskId}`, { method: "DELETE" });
+		expect(rejectedDelete.status).toBe(401);
+		const rejectedUpdate = await fetch(`${baseUrl}/${taskA.taskId}`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ data: { taskName: "Changed without a session" } }),
+		});
+		expect(rejectedUpdate.status).toBe(401);
+		const remaining = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: userA.cookie } });
+		expect((await remaining.json()).tasks).toEqual([taskA]);
+	});
 });
 
 describe("Task writes", () => {

@@ -1,9 +1,15 @@
-import { z } from "zod";
 import bcrypt from "bcrypt";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
 import { v4 as uuidv4 } from "uuid";
-import { authSchema } from "../../../schemas/auth-schema";
+import { authSchema, userIdSchema } from "../../../schemas/auth-schema";
+import {
+	createTaskSchema,
+	normalizeTaskStatus,
+	taskIdSchema,
+	taskSelectionSchema,
+	updateTaskSchema,
+} from "../../../schemas/task-schema";
 import { db } from "../../../tasks/lib/index";
 import { tasks, users } from "../../../tasks/lib/schema";
 import { createSession } from "../lib/session";
@@ -207,7 +213,7 @@ router.post("/sign-in", async (req: Request, res: ApiResponse<{ id: string; mess
 
 router.post("/log-out", (req, res: ApiResponse<{ status: "success" }>) => {
 	const id = req.body?.id;
-	if (!z.uuid().safeParse(id).success)
+	if (!userIdSchema.safeParse(id).success)
 		return res.status(400).json({ status: "failed", error: "Missing account ID." });
 
 	res.clearCookie(`token_tasks_${id}`, {
@@ -256,36 +262,6 @@ router.get(
 );
 
 type TaskRecord = typeof tasks.$inferSelect;
-
-function normalizeTaskStatus(value: string) {
-	if (value === "not started") return "not-started";
-	if (value === "in progress" || value === "started") return "in-progress";
-	return value;
-}
-
-const taskFields = z.object({
-	taskName: z.string().trim().min(1),
-	taskDescription: z.string(),
-	taskStatus: z
-		.string()
-		.transform(normalizeTaskStatus)
-		.pipe(z.enum(["not-started", "in-progress", "completed"])),
-	taskPriority: z.enum(["none", "urgent", "high", "medium", "low"]),
-	taskStartDate: z.iso.date(),
-	taskDueDate: z.union([z.iso.date(), z.literal("")]),
-});
-const createTaskSchema = taskFields.extend({
-	taskDueDate: taskFields.shape.taskDueDate.default(""),
-	taskDescription: taskFields.shape.taskDescription.default(""),
-});
-const taskUpdate = z.object({
-	data: taskFields.partial().optional(),
-	completed: z.literal("completed").optional(),
-});
-const selection = z.object({
-	action: z.enum(["complete", "delete"]),
-	taskIds: z.array(z.uuid()).min(1),
-});
 
 router.get(
 	"/tasks",
@@ -356,7 +332,7 @@ router.post(
 	middleware,
 	(req: AuthenticatedRequest, res: ApiResponse<{ message: string }>) => {
 		if (!req.userId) return res.status(401).json({ status: "failed", error: "Sign in again." });
-		const parsed = selection.safeParse(req.body);
+		const parsed = taskSelectionSchema.safeParse(req.body);
 		if (!parsed.success)
 			return res.status(400).json({ status: "failed", error: "Invalid task selection." });
 		const { action, taskIds } = parsed.data;
@@ -389,7 +365,7 @@ router.delete(
 	middleware,
 	async (req: AuthenticatedRequest, res: ApiResponse<{ tasks: TaskRecord[] }>) => {
 		const taskId = req.params.taskId;
-		if (!z.uuid().safeParse(taskId).success)
+		if (!taskIdSchema.safeParse(taskId).success)
 			return res.status(400).json({ status: "failed", error: "Invalid task ID." });
 		try {
 			if (!req.userId) {
@@ -424,14 +400,14 @@ router.put(
 	middleware,
 	async (req: AuthenticatedRequest, res: ApiResponse<{ tasks: TaskRecord[] }>) => {
 		const { taskId } = req.params;
-		if (!z.uuid().safeParse(taskId).success)
+		if (!taskIdSchema.safeParse(taskId).success)
 			return res.status(400).json({ status: "failed", error: "Invalid task ID." });
 		try {
 			if (!req.userId) {
 				return res.status(401).json({ status: "failed", error: "No id available" });
 			}
 
-			const parsed = taskUpdate.safeParse(req.body);
+			const parsed = updateTaskSchema.safeParse(req.body);
 			if (!parsed.success)
 				return res.status(400).json({ status: "failed", error: "Invalid task fields." });
 			const updateData = parsed.data.data ?? {};

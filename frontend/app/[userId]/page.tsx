@@ -1,11 +1,12 @@
 import { CircleCheck, CircleDashed, CircleDashedCheck, LayoutList } from "lucide-react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Header, HeaderSkeleton } from "@/components/header";
 import WorkspaceTasks from "@/components/workspace-tasks";
+import { fetchTasks } from "@/lib/api/fetch-tasks";
 import { fetchUser } from "@/lib/api/fetch-user";
 import { getSession } from "@/lib/api/get-session";
-import type { Task } from "@/lib/task";
 import { cn } from "@/lib/utils";
 
 export default function Workspace({ params }: Pick<PageProps<"/[userId]">, "params">) {
@@ -19,19 +20,26 @@ export default function Workspace({ params }: Pick<PageProps<"/[userId]">, "para
 }
 
 async function AuthenticatedWorkspace({ params }: Pick<PageProps<"/[userId]">, "params">) {
+	await io();
+
 	const { userId } = await params;
 	const session = await getSession(userId);
 	if (!session) redirect("/sign-in");
 
+	// Cached profile and task reads can outlive the session that populated them.
+	const access = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user`, {
+		method: "HEAD",
+		headers: { Cookie: `token_tasks_${userId}=${session}` },
+	});
+
+	if (access.status === 401 || access.status === 404) redirect("/sign-in");
+	if (!access.ok) throw new Error("Could not verify your session.");
+
 	const user = await fetchUser(userId, session);
 	if (!user || user.id !== userId) redirect("/sign-in");
 
-	const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/tasks`, {
-		headers: { Cookie: `token_tasks_${userId}=${session}` },
-	});
-	if (response.status === 401 || response.status === 404) redirect("/sign-in");
-	if (!response.ok) throw new Error("Could not load tasks.");
-	const { tasks }: { tasks: Task[] } = await response.json();
+	const tasks = await fetchTasks(userId, session);
+	if (!tasks) redirect("/sign-in");
 
 	return (
 		<>

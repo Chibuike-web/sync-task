@@ -14,7 +14,7 @@ let api: string;
 let userId: string;
 let session: string;
 let cookie: string;
-vi.mock("next/cache", () => ({ refresh: vi.fn<() => void>() }));
+vi.mock("next/cache", () => ({ updateTag: vi.fn<(tag: string) => void>() }));
 vi.mock("next/headers", () => ({
 	cookies: async () => ({
 		get: (name: string) => (name === "token_tasks_" + userId ? { value: session } : undefined),
@@ -364,11 +364,14 @@ test("unexpected or malformed task errors never reach the user verbatim", async 
 			Response.json({ status: "failed", error: "internal database details" }, { status: 500 }),
 		)
 		.mockResolvedValueOnce(new Response("upstream details", { status: 400 }))
+		.mockResolvedValueOnce(Response.json({ details: "private diagnostic" }, { status: 400 }))
 		.mockRejectedValueOnce(new Error("internal connection details"));
 	vi.spyOn(console, "error").mockImplementation(() => {});
 	const fallback = { status: "failed", error: "Could not save changes. Please try again." };
 	expect(await completeTasks(userId, [id])).toEqual(fallback);
 	expect(await deleteTasks(userId, [id])).toEqual(fallback);
+	expect(await completeTasks(userId, [id])).toEqual(fallback);
+
 	expect(await deleteTasks(userId, [id])).toEqual({
 		status: "failed",
 		error: expect.stringMatching(/check your connection/i),
@@ -420,4 +423,23 @@ test("a task using the old started status shows up in the In progress group", as
 	render(<WorkspaceTasks userId={userId} initialTasks={tasks} />);
 	const group = screen.getByRole("region", { name: /In progress/ });
 	expect(within(group).getByRole("button", { name: "Review venue options" })).toBeInTheDocument();
+});
+
+test("invalid task identifiers and empty selections fail before sending a request", async () => {
+	const request = vi.spyOn(globalThis, "fetch");
+
+	const invalidSelection = { status: "failed", error: "Invalid task selection." };
+	expect(await completeTasks(userId, [])).toEqual(invalidSelection);
+	expect(await deleteTasks(userId, ["invalid"])).toEqual(invalidSelection);
+	expect(
+		await updateTask(userId, "invalid", {
+			taskName: "Review venue options",
+			taskDescription: "",
+			taskPriority: "high",
+			taskStatus: "in-progress",
+			taskDueDate: "",
+		}),
+	).toEqual(invalidSelection);
+
+	expect(request).not.toHaveBeenCalled();
 });
