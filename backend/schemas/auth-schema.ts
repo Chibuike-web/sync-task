@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const userIdSchema = z.uuid();
+
 export const authSchema = z.object({
 	firstName: z.string().optional(),
 	lastName: z.string().optional(),

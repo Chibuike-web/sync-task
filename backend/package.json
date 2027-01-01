@@ -2,6 +2,9 @@
 	"name": "backend",
 	"version": "1.0.0",
 	"description": "",
+	"keywords": [],
+	"license": "ISC",
+	"author": "",
 	"scripts": {
 		"dev": "tsx watch src/server.ts",
 		"build": "tsc",
@@ -13,9 +16,6 @@
 		"db:studio:tasks": "drizzle-kit studio --config=drizzle.config.tasks.ts",
 		"db:migrate:tasks": "bun db:generate:tasks && bun db:push:tasks --config=drizzle.config.tasks.ts"
 	},
-	"keywords": [],
-	"author": "",
-	"license": "ISC",
 	"dependencies": {
 		"bcrypt": "^6.0.0",
 		"better-sqlite3": "12.4.1",

@@ -59,7 +59,11 @@ describe.each([
 
 	test("sends entered credentials once while pending and navigates after success", async () => {
 		let resolve!: (response: Response) => void;
-		request.mockReturnValueOnce(new Promise<Response>((done) => { resolve = done; }));
+		request.mockReturnValueOnce(
+			new Promise<Response>((done) => {
+				resolve = done;
+			}),
+		);
 		const user = userEvent.setup();
 		render(<Component />);
 		await fill(user);
@@ -71,7 +75,10 @@ describe.each([
 		const [url, options] = request.mock.calls[0];
 		expect(new URL(String(url)).pathname).toBe(endpoint);
 		expect(options).toMatchObject(requestOptions);
-		expect(JSON.parse(String(options?.body))).toMatchObject({ email: "user@example.com", password: "password123" });
+		expect(JSON.parse(String(options?.body))).toMatchObject({
+			email: "user@example.com",
+			password: "password123",
+		});
 		expectNoNavigation();
 		await act(async () => resolve(Response.json({ id: "signed-in-user" })));
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith(destination));
@@ -79,7 +86,9 @@ describe.each([
 
 	test("announces a rejection, keeps entered credentials, and a successful retry continues", async () => {
 		request
-			.mockResolvedValueOnce(Response.json({ error: "Please check your credentials" }, { status: 400 }))
+			.mockResolvedValueOnce(
+				Response.json({ error: "Please check your credentials" }, { status: 400 }),
+			)
 			.mockResolvedValueOnce(Response.json({ id: "signed-in-user" }));
 		const user = userEvent.setup();
 		render(<Component />);
@@ -109,7 +118,9 @@ describe.each([
 	});
 
 	test("lets the user dismiss an error and keep editing", async () => {
-		request.mockResolvedValueOnce(Response.json({ error: "Please check your credentials" }, { status: 400 }));
+		request.mockResolvedValueOnce(
+			Response.json({ error: "Please check your credentials" }, { status: 400 }),
+		);
 		const user = userEvent.setup();
 		render(<Component />);
 		await fill(user);
@@ -137,13 +148,17 @@ describe.each([
 
 describe("Sign up form", () => {
 	test("sends an existing account holder to sign in after explaining why", async () => {
-		request.mockResolvedValueOnce(Response.json({ error: "User already exist. Log in instead" }, { status: 409 }));
+		request.mockResolvedValueOnce(
+			Response.json({ error: "User already exist. Log in instead" }, { status: 409 }),
+		);
 		const user = userEvent.setup();
 		render(<SignUpClient />);
 		await user.type(screen.getByLabelText("Email"), "existing@example.com");
 		await user.type(screen.getByLabelText("Password"), "password123");
 		await user.click(screen.getByRole("button", { name: "Sign up" }));
-		expect(await screen.findByRole("alert")).toHaveTextContent("User already exist. Log in instead");
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"User already exist. Log in instead",
+		);
 		await waitFor(() => expect(router.push).toHaveBeenCalledWith("/sign-in"), { timeout: 2000 });
 	});
 

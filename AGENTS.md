@@ -7,6 +7,11 @@
 
 # Code
 
+- Never define Zod schemas inline where input is validated. Define named schemas in the project's standard schema files, import them directly, and call schema.safeParse(input) for expected validation failures or schema.parse(input) when throwing is intended.
+- Make code easy to scan. Use blank lines between logical steps and between functions. Keep related statements together, use descriptive names, and split dense expressions into straightforward steps.
+- Run the project's installed formatter with its configuration on all code you change, including new files and tests. After the final edit, verify formatting and reread the diff for spacing and readability. Avoid unrelated formatting changes.
+- In Sync Task, use Oxfmt with the root `.oxfmtrc.json`.
+
 - Write simple, explicit code. Avoid clever shortcuts. A reader should be able to follow what happens in order.
 - Always check best practices before choosing a pattern. Read the closest working example and the relevant docs for the installed version. Check official docs when the local guide leaves a question open. Follow the existing structure, naming, state flow and UI behaviour. Explain any departure from the local pattern.
 - Follow one user action from the control to the saved result before editing. Keep that path easy to trace in the finished code.

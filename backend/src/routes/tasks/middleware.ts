@@ -43,12 +43,10 @@ export async function middleware(
 				.status(401)
 				.json({ status: "failed", error: "Your session expired. Please sign in again." });
 		}
-		return res
-			.status(401)
-			.json({
-				status: "failed",
-				error: "Your session is invalid or expired. Please sign in again.",
-				redirect: "/sign-in",
-			});
+		return res.status(401).json({
+			status: "failed",
+			error: "Your session is invalid or expired. Please sign in again.",
+			redirect: "/sign-in",
+		});
 	}
 }
