@@ -259,3 +259,42 @@
 		@apply text-[11px] font-semibold uppercase tracking-[0.14em] text-soft;
 	}
 }
+
+.tick {
+	opacity: 0;
+}
+
+.tick path,
+.tick-in path {
+	stroke-dasharray: 22.63;
+}
+
+.tick path {
+	stroke-dashoffset: -22.63;
+}
+
+:checked ~ .tick,
+[data-checked] > .tick {
+	opacity: 1;
+}
+
+:checked ~ .tick path,
+[data-checked] > .tick path {
+	stroke-dashoffset: 0;
+	transition: stroke-dashoffset 250ms ease-out;
+}
+
+.tick-in path {
+	transition: stroke-dashoffset 250ms ease-out;
+
+	@starting-style {
+		stroke-dashoffset: -22.63;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tick path,
+	.tick-in path {
+		transition: none !important;
+	}
+}

@@ -13,10 +13,12 @@ export async function middleware(
 		const session = Object.entries(req.cookies ?? {}).find(([name]) =>
 			name.startsWith("token_tasks_"),
 		);
-		if (!session) return res.status(401).json({ message: "No session found" });
+		if (!session)
+			return res.status(401).json({ status: "failed", error: "Sign in again to save changes." });
 		const [cookieName, token] = session;
 
-		if (typeof token !== "string" || !token) return res.status(401).json({ message: "Invalid session" });
+		if (typeof token !== "string" || !token)
+			return res.status(401).json({ status: "failed", error: "Please sign in again." });
 
 		const payload = await verifySessionToken(token);
 		const userId = payload.userId as string;
@@ -26,7 +28,9 @@ export async function middleware(
 		});
 		if (!user) {
 			res.clearCookie(cookieName);
-			return res.status(404).json({ error: "User not found", redirect: "/sign-up" });
+			return res
+				.status(404)
+				.json({ status: "failed", error: "User not found", redirect: "/sign-up" });
 		}
 
 		req.userId = userId;
@@ -35,8 +39,16 @@ export async function middleware(
 		const err = error as { code?: string };
 		if (err.code === "ERR_JWT_EXPIRED") {
 			console.error("Session expired");
-			return res.status(401).json({ error: "Session expired" });
+			return res
+				.status(401)
+				.json({ status: "failed", error: "Your session expired. Please sign in again." });
 		}
-		return res.status(401).json({ error: "Invalid or expired token", redirect: "/sign-in" });
+		return res
+			.status(401)
+			.json({
+				status: "failed",
+				error: "Your session is invalid or expired. Please sign in again.",
+				redirect: "/sign-in",
+			});
 	}
 }

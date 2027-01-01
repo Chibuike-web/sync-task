@@ -3,13 +3,21 @@
 - Do not start work without the user's clear go-ahead. A question or a review request gets an answer and a proposal, not edits, commits or agent runs.
 - Brainstorm before changing things, especially UI and product decisions. Keep the user informed about direction, tradeoffs and what has already changed.
 - Use ASCII art often when discussing, planning or reviewing UI.
+- If you don't understand a requirement or decision, ask a specific question before proceeding. Don't guess.
 
 # Code
 
-- Before building, look for a similar feature already in the codebase and follow its structure, naming, state flow and UI behaviour. Diverge only for a real reason, and say so.
+- Write simple, explicit code. Avoid clever shortcuts. A reader should be able to follow what happens in order.
+- Always check best practices before choosing a pattern. Read the closest working example and the relevant docs for the installed version. Check official docs when the local guide leaves a question open. Follow the existing structure, naming, state flow and UI behaviour. Explain any departure from the local pattern.
+- Follow one user action from the control to the saved result before editing. Keep that path easy to trace in the finished code.
+- Give different operations their own named handlers. Do not merge them into a dispatcher, an options object or a helper that takes a callback just because they share a few lines.
+- Name files and components for the work they own. Import directly from the implementing file. Do not add barrel files.
+- Fix the cause of a bug where it starts.
+- Use comments only to warn about a non-obvious risk or what would break. Make the code itself clear enough to explain what it does.
+
 - Type page props as `Pick<PageProps<"/route">, "params" | "searchParams">` with only the props used. Type route handler contexts as `RouteContext<"/api/route">`.
-- Prefer plain repetition over an abstraction that adds complexity. Ask before introducing a new shared abstraction.
-- Keep it simple and clear, with the least code that fully does the job. Every component, hook, state value and branch needs a clear purpose. No hacks or bolted-on behaviour.
+- Repeat code when that makes the behaviour clearer. Avoid unnecessary abstractions. Ask before introducing a new shared abstraction.
+- Every component, hook, state value and branch needs a clear purpose. No hacks or bolted-on behaviour.
 - Changes should read as if they were planned from the start, and reviews should check for that too.
 - Write code inline. Extract only when it is used in 4+ places or 4+ files and saves 4+ lines.
 - Keep work cohesive and neat.
@@ -23,6 +31,18 @@
   - access checks may add statuses like `unauthorized`, `forbidden` or `invalid`, still with `error`;
   - never send a caught exception's message to the client; log it and return a fixed message;
   - return expected user mistakes directly instead of throwing them.
+
+# Data and mutations
+
+- Load workspace data in a Server Component. Pass it to the smallest client component that needs to coordinate interactions. Use SWR only when there is an actual client-side read. Avoid redundant cache options.
+- Put each client-called Server Action in its own file. Give it a typed payload and an explicit endpoint. Validate untrusted input with the existing schema library. Check ownership in Express using the authenticated session.
+- For optimistic task changes, use `useOptimistic(initialTasks)`. In each handler, call `setOptimisticTasks((prev) => ...)` inside `startTransition`, then await that operation's Server Action. Refresh the route after a successful write. Let React roll back failed changes.
+- Handle a failed result and a thrown request separately. Show the returned user-facing error for a failed result. Log unexpected errors and show a fixed message. Keep errors visible even if a dialog closes.
+
+# Review
+
+- Compare the whole diff with the nearest sibling feature. Remove unnecessary state, callbacks, wrappers and unrelated formatting.
+- Check the data read, authorization, pending UI, failure recovery and persisted result. When asked for multiple passes, give each a distinct purpose and report what was actually verified.
 
 # Testing
 

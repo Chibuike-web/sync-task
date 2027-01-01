@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { fork, type ChildProcess } from "node:child_process";
 import { SignJWT } from "jose";
 
@@ -225,16 +226,17 @@ describe("GET /tasks", () => {
 				taskDueDate: "2026-08-25",
 			}),
 		});
-		const createdTask = await createResponse.json();
+		const createdTask = (await createResponse.json()).task;
 
 		expect(createResponse.status).toBe(200);
 		expect(createdTask.taskId).toBeTruthy();
+expect(createdTask.taskStatus).toBe("not-started");
 
 		try {
 			const response = await fetch(`${baseUrl}/tasks`, {
 				headers: { Cookie: cookie ?? "" },
 			});
-			const body = await response.json();
+			const {tasks:body} = await response.json();
 
 			expect(response.status).toBe(200);
 			expect(Array.isArray(body)).toBe(true);
@@ -266,7 +268,7 @@ describe("POST /tasks", () => {
 		const taskData = {
 			taskName: `Created task ${crypto.randomUUID()}`,
 			taskDescription: "Created by the POST tasks integration test",
-			taskStatus: "not started",
+			taskStatus: "not-started",
 			taskPriority: "medium",
 			taskStartDate: "2026-08-24",
 			taskDueDate: "2026-08-25",
@@ -276,7 +278,7 @@ describe("POST /tasks", () => {
 			headers: { "Content-Type": "application/json", Cookie: cookie ?? "" },
 			body: JSON.stringify(taskData),
 		});
-		const body = await response.json();
+		const {task:body} = await response.json();
 
 		try {
 			expect(response.status).toBe(200);
@@ -287,7 +289,7 @@ describe("POST /tasks", () => {
 			const tasksResponse = await fetch(`${baseUrl}/tasks`, {
 				headers: { Cookie: cookie ?? "" },
 			});
-			const tasksBody = await tasksResponse.json();
+			const tasksBody = (await tasksResponse.json()).tasks;
 
 			expect(tasksResponse.status).toBe(200);
 			expect(tasksBody).toContainEqual({ ...taskData, taskId: body.taskId, userId: signInBody.id });
@@ -318,7 +320,7 @@ describe("POST /tasks", () => {
 		const taskData = {
 			taskName: `Created task ${crypto.randomUUID()}`,
 			taskDescription: "Created by the POST tasks integration test",
-			taskStatus: "not started",
+			taskStatus: "not-started",
 			taskPriority: "medium",
 			taskDueDate: "2026-08-25",
 		};
@@ -331,7 +333,7 @@ describe("POST /tasks", () => {
 
 		const tasksResponse = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: cookie ?? "" } });
 		expect(tasksResponse.status).toBe(200);
-		const tasks: { taskName: string }[] = await tasksResponse.json();
+		const tasks: { taskName: string }[] = (await tasksResponse.json()).tasks;
 		expect(tasks.some((task) => task.taskName === taskData.taskName)).toBe(false);
 	});
 });
@@ -351,13 +353,13 @@ describe("PUT /:taskId", () => {
 			body: JSON.stringify({
 				taskName: `Task to update ${crypto.randomUUID()}`,
 				taskDescription: "Original description",
-				taskStatus: "not started",
+				taskStatus: "not-started",
 				taskPriority: "medium",
 				taskStartDate: "2026-08-26",
 				taskDueDate: "2026-08-27",
 			}),
 		});
-		const createdTask = await createResponse.json();
+		const createdTask = (await createResponse.json()).task;
 
 		expect(createResponse.status).toBe(200);
 		expect(createdTask.taskId).toBeTruthy();
@@ -385,7 +387,7 @@ describe("PUT /:taskId", () => {
 			expect(updatedTask.taskPriority).toBe("high");
 			const persistedResponse = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: cookie! } });
 			expect(persistedResponse.status).toBe(200);
-			const persisted = (await persistedResponse.json()).find((task: { taskId: string }) => task.taskId === createdTask.taskId);
+			const persisted = ((await persistedResponse.json()).tasks).find((task: { taskId: string }) => task.taskId === createdTask.taskId);
 			expect(persisted).toMatchObject({ ...createdTask, taskName: updatedTaskName, taskPriority: "high" });
 		} finally {
 			await fetch(`${baseUrl}/${createdTask.taskId}`, {
@@ -420,13 +422,13 @@ describe("PUT /:taskId", () => {
 			body: JSON.stringify({
 				taskName: originalTaskName,
 				taskDescription: "User B owns this task",
-				taskStatus: "not started",
+				taskStatus: "not-started",
 				taskPriority: "medium",
 				taskStartDate: "2026-08-27",
 				taskDueDate: "2026-08-28",
 			}),
 		});
-		const userBTask = await createResponse.json();
+		const userBTask = (await createResponse.json()).task;
 
 		expect(createResponse.status).toBe(200);
 		expect(userBTask.taskId).toBeTruthy();
@@ -456,7 +458,7 @@ describe("PUT /:taskId", () => {
 			const userBTasksResponse = await fetch(`${baseUrl}/tasks`, {
 				headers: { Cookie: userBCookie ?? "" },
 			});
-			const userBTasks = await userBTasksResponse.json();
+			const userBTasks = (await userBTasksResponse.json()).tasks;
 			const unchangedTask = userBTasks.find(
 				(task: { taskId: string }) => task.taskId === userBTask.taskId,
 			);
@@ -488,13 +490,13 @@ describe("PUT /:taskId", () => {
 			body: JSON.stringify({
 				taskName: `Task to complete ${crypto.randomUUID()}`,
 				taskDescription: "This task starts incomplete",
-				taskStatus: "not started",
+				taskStatus: "not-started",
 				taskPriority: "medium",
 				taskStartDate: "2026-08-28",
 				taskDueDate: "2026-08-29",
 			}),
 		});
-		const createdTask = await createResponse.json();
+		const createdTask = (await createResponse.json()).task;
 
 		expect(createResponse.status).toBe(200);
 		expect(createdTask.taskId).toBeTruthy();
@@ -517,7 +519,7 @@ describe("PUT /:taskId", () => {
 			expect(completedTask.taskStatus).toBe("completed");
 			const persistedResponse = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: cookie! } });
 			expect(persistedResponse.status).toBe(200);
-			expect(await persistedResponse.json()).toContainEqual({ ...createdTask, taskStatus: "completed" });
+			expect((await persistedResponse.json()).tasks).toContainEqual({ ...createdTask, taskStatus: "completed" });
 		} finally {
 			await fetch(`${baseUrl}/${createdTask.taskId}`, {
 				method: "DELETE",
@@ -552,13 +554,13 @@ describe("DELETE /:taskId", () => {
 			body: JSON.stringify({
 				taskName: `Task to delete ${crypto.randomUUID()}`,
 				taskDescription: "This task will be deleted",
-				taskStatus: "not started",
+				taskStatus: "not-started",
 				taskPriority: "medium",
 				taskStartDate: "2026-08-28",
 				taskDueDate: "2026-08-29",
 			}),
 		});
-		const createdTask = await createResponse.json();
+		const createdTask = (await createResponse.json()).task;
 
 		expect(createResponse.status).toBe(200);
 		expect(createdTask.taskId).toBeTruthy();
@@ -579,7 +581,7 @@ describe("DELETE /:taskId", () => {
 			const tasksResponse = await fetch(`${baseUrl}/tasks`, {
 				headers: { Cookie: cookie ?? "" },
 			});
-			const tasksBody = await tasksResponse.json();
+			const tasksBody = (await tasksResponse.json()).tasks;
 
 			expect(tasksResponse.status).toBe(200);
 			expect(tasksBody.some((task: { taskId: string }) => task.taskId === createdTask.taskId)).toBe(
@@ -619,13 +621,13 @@ describe("DELETE /:taskId", () => {
 			body: JSON.stringify({
 				taskName: `User B delete task ${crypto.randomUUID()}`,
 				taskDescription: "Only User B can delete this task",
-				taskStatus: "not started",
+				taskStatus: "not-started",
 				taskPriority: "medium",
 				taskStartDate: "2026-08-28",
 				taskDueDate: "2026-08-29",
 			}),
 		});
-		const userBTask = await createResponse.json();
+		const userBTask = (await createResponse.json()).task;
 
 		expect(createResponse.status).toBe(200);
 		expect(userBTask.taskId).toBeTruthy();
@@ -649,7 +651,7 @@ describe("DELETE /:taskId", () => {
 			const userBTasksResponse = await fetch(`${baseUrl}/tasks`, {
 				headers: { Cookie: userBCookie ?? "" },
 			});
-			const userBTasks = await userBTasksResponse.json();
+			const userBTasks = (await userBTasksResponse.json()).tasks;
 
 			expect(userBTasksResponse.status).toBe(200);
 			expect(userBTasks.some((task: { taskId: string }) => task.taskId === userBTask.taskId)).toBe(
@@ -664,33 +666,34 @@ describe("DELETE /:taskId", () => {
 	});
 });
 
+async function createSignedInOwner() {
+	const credentials = { email: `owner-${crypto.randomUUID()}@example.com`, password: "password123" };
+	const { response: registration } = await signUp(credentials);
+	expect(registration.status).toBe(200);
+	const { response, body } = await signIn(credentials);
+	expect(response.status).toBe(200);
+	return { id: body.id, cookie: response.headers.get("set-cookie")!.split(";")[0] };
+}
+
 describe("Session and ownership behavior", () => {
  test.each(["before", "after"])("accepts a valid session with an unrelated cookie %s it", async (position) => {
   const { response, body } = await signIn({ email: "sync.task.demo@example.com", password: "SyncTask2026!" });
   expect(response.status).toBe(200);
   const session = response.headers.get("set-cookie")!.split(";")[0];
   const cookie = position === "before" ? `theme=dark; ${session}` : `${session}; theme=dark`;
-  const profile = await fetch(`${baseUrl}/user`, { headers: { Cookie: cookie } });
-  expect(profile.status).toBe(200);
-  expect(await profile.json()).toMatchObject({ id: body.id, email: "sync.task.demo@example.com" });
+  const profileResponse = await fetch(`${baseUrl}/user`, { headers: { Cookie: cookie } });
+  expect(profileResponse.status).toBe(200);
+  expect(await profileResponse.json()).toMatchObject({ id: body.id, email: "sync.task.demo@example.com" });
  });
 
  test("each user receives exactly their own tasks, even when creation claims another owner", async () => {
-  async function account() {
-   const credentials = { email: `owner-${crypto.randomUUID()}@example.com`, password: "password123" };
-   const { response: registration } = await signUp(credentials);
-   expect(registration.status).toBe(200);
-   const { response, body } = await signIn(credentials);
-   expect(response.status).toBe(200);
-   return { id: body.id, cookie: response.headers.get("set-cookie")!.split(";")[0] };
-  }
-  const userA = await account();
-  const userB = await account();
+  const userA = await createSignedInOwner();
+  const userB = await createSignedInOwner();
   async function create(owner: typeof userA, claimedOwner: string) {
-   const data = { taskName: `Private ${owner.id}`, taskDescription: "Private work", taskStatus: "not started", taskPriority: "medium", taskStartDate: "2026-09-10", taskDueDate: "2026-09-11" };
+   const data = { taskName: `Private ${owner.id}`, taskDescription: "Private work", taskStatus: "not-started", taskPriority: "medium", taskStartDate: "2026-09-10", taskDueDate: "2026-09-11" };
    const response = await fetch(`${baseUrl}/tasks`, { method: "POST", headers: { Cookie: owner.cookie, "Content-Type": "application/json" }, body: JSON.stringify({ ...data, userId: claimedOwner }) });
    expect(response.status).toBe(200);
-   const body = await response.json();
+   const {task:body} = await response.json();
    expect(body).toMatchObject({ ...data, userId: owner.id });
    return body;
   }
@@ -699,13 +702,166 @@ describe("Session and ownership behavior", () => {
   for (const [owner, task] of [[userA, taskA], [userB, taskB]] as const) {
    const response = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: owner.cookie } });
    expect(response.status).toBe(200);
-   expect(await response.json()).toEqual([task]);
+   expect(await response.json()).toEqual({status:"success",tasks:[task]});
+  }
+  for (const action of ["complete", "delete"]) {
+   const response = await fetch(`${baseUrl}/tasks/bulk`, {
+    method: "POST",
+    headers: { Cookie: userA.cookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ action, taskIds: [taskA.taskId, taskB.taskId] }),
+   });
+   expect(response.status).toBe(404);
+   for (const [owner, task] of [[userA, taskA], [userB, taskB]] as const) {
+    const read = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: owner.cookie } });
+    expect((await read.json()).tasks).toEqual([task]);
+   }
   }
   const rejectedDelete = await fetch(`${baseUrl}/${taskA.taskId}`, { method: "DELETE" });
   expect(rejectedDelete.status).toBe(401);
   const rejectedUpdate = await fetch(`${baseUrl}/${taskA.taskId}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: { taskName: "Changed without a session" } }) });
   expect(rejectedUpdate.status).toBe(401);
   const remaining = await fetch(`${baseUrl}/tasks`, { headers: { Cookie: userA.cookie } });
-  expect(await remaining.json()).toEqual([taskA]);
+  expect((await remaining.json()).tasks).toEqual([taskA]);
  });
+});
+
+describe("Task writes", () => {
+	let headers: Record<string, string>;
+	beforeEach(async () => {
+		const credentials = { email: `${crypto.randomUUID()}@example.com`, password: "password123" };
+		expect((await signUp(credentials)).response.status).toBe(200);
+		const { response } = await signIn(credentials);
+		expect(response.status).toBe(200);
+		headers = {
+			Cookie: response.headers.get("set-cookie")!.split(";")[0],
+			"Content-Type": "application/json",
+		};
+	});
+	const today = new Date().toISOString().slice(0, 10);
+	const data = {
+		taskName: "Review notes",
+		taskPriority: "none",
+		taskStatus: "not-started",
+		taskStartDate: today,
+	};
+	test("creates a task without a description or deadline", async () => {
+		const response = await fetch(baseUrl + "/tasks", {
+			method: "POST",
+			headers,
+			body: JSON.stringify(data),
+		});
+		expect(response.status).toBe(200);
+		const result = await response.json();
+		expect(result).toMatchObject({
+			status: "success",
+			task: { ...data, taskDescription: "", taskDueDate: "" },
+		});
+		const read = await fetch(baseUrl + "/tasks", { headers });
+		expect(await read.json()).toEqual({ status: "success", tasks: [result.task] });
+	});
+	test("rejects invalid fields without creating or changing records", async () => {
+		const created = await fetch(baseUrl + "/tasks", {
+			method: "POST",
+			headers,
+			body: JSON.stringify(data),
+		});
+		expect(created.status).toBe(200);
+		const { task } = await created.json();
+		for (const invalid of [
+			{ taskStatus: "done" },
+			{ taskPriority: "critical" },
+			{ taskName: "  " },
+			{ taskDueDate: "tomorrow" },
+		]) {
+			const create = await fetch(baseUrl + "/tasks", {
+				method: "POST",
+				headers,
+				body: JSON.stringify({ ...data, ...invalid }),
+			});
+			expect(create.status).toBe(400);
+			expect(await create.json()).toMatchObject({ status: "failed", error: expect.any(String) });
+			const edit = await fetch(baseUrl + "/" + task.taskId, {
+				method: "PUT",
+				headers,
+				body: JSON.stringify({ data: invalid }),
+			});
+			expect(edit.status).toBe(400);
+			expect(await edit.json()).toMatchObject({ status: "failed", error: expect.any(String) });
+		}
+		const invalidCompletion = await fetch(baseUrl + "/" + task.taskId, {
+			method: "PUT",
+			headers,
+			body: JSON.stringify({ completed: "invalid" }),
+		});
+		expect(invalidCompletion.status).toBe(400);
+		const read = await fetch(baseUrl + "/tasks", { headers });
+		expect(await read.json()).toEqual({ status: "success", tasks: [task] });
+	});
+	test.each(["complete", "delete"])("%s affects only selected tasks", async (action) => {
+		for (const taskName of ["Review notes", "Publish notes", "Archive draft"]) {
+			const response = await fetch(baseUrl + "/tasks", {
+				method: "POST",
+				headers,
+				body: JSON.stringify({ ...data, taskName }),
+			});
+			expect(response.status).toBe(200);
+		}
+		const before = await fetch(baseUrl + "/tasks", { headers });
+		const { tasks } = await before.json();
+		expect(tasks).toHaveLength(3);
+		const [first, second, untouched] = tasks;
+		const body = JSON.stringify({ action, taskIds: [first.taskId, second.taskId] });
+		const denied = await fetch(baseUrl + "/tasks/bulk", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body,
+		});
+		expect(denied.status).toBe(401);
+		expect(await denied.json()).toMatchObject({ status: "failed", error: expect.any(String) });
+		const unchanged = await fetch(baseUrl + "/tasks", { headers });
+		expect((await unchanged.json()).tasks).toEqual(tasks);
+		const response = await fetch(baseUrl + "/tasks/bulk", { method: "POST", headers, body });
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({ status: "success" });
+		const after = await fetch(baseUrl + "/tasks", { headers });
+		const result = await after.json();
+		expect(result.tasks).toContainEqual(untouched);
+		if (action === "delete") expect(result.tasks).toEqual([untouched]);
+		else {
+			expect(result.tasks).toHaveLength(3);
+			for (const task of [first, second])
+				expect(result.tasks).toContainEqual({ ...task, taskStatus: "completed" });
+		}
+	});
+});
+
+test("malformed sign-in JSON never exposes parser details or credentials", async () => {
+	const marker = crypto.randomUUID();
+	const response = await fetch(baseUrl + "/sign-in", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ password: marker }) + "!",
+	});
+	expect(response.status).toBe(400);
+	expect(await response.json()).toEqual({ status: "failed", error: "Invalid request body." });
+});
+
+test("legacy timestamps retain their local calendar day and a second conversion changes nothing", async () => {
+	using database = new Database(":memory:");
+	database.exec(
+		"CREATE TABLE tasks (task_start_date TEXT NOT NULL, task_due_date TEXT NOT NULL, task_status TEXT NOT NULL)",
+	);
+	const midnight = new Date();
+	midnight.setHours(0, 0, 0, 0);
+	const localDate = midnight.toLocaleDateString("en-CA");
+	const insert = database.prepare("INSERT INTO tasks VALUES (?, ?, ?)");
+	insert.run(midnight.toISOString(), midnight.toISOString(), "started");
+	insert.run(localDate, "", "not-started");
+	const migration = await Bun.file("tasks/normalize-legacy-tasks.sql").text();
+	expect(database.run(migration).changes).toBe(1);
+	expect(database.query("SELECT * FROM tasks ORDER BY rowid").all()).toEqual([
+		{ task_start_date: localDate, task_due_date: localDate, task_status: "in-progress" },
+		{ task_start_date: localDate, task_due_date: "", task_status: "not-started" },
+	]);
+	expect(database.run(migration).changes).toBe(0);
 });

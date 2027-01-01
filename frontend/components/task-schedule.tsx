@@ -14,8 +14,6 @@ const ranges = [
 	{ value: "weekly", label: "Weekly" },
 ];
 
-const priorities = priorityOptions.filter((option) => option.value !== "none");
-
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const dayFormat = new Intl.DateTimeFormat("en-US", {
 	weekday: "long",
@@ -46,8 +44,12 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 	const daysPerColumn = isWeekly ? 7 : 1;
 
 	const openTasks = tasks
-		.filter((task) => task.taskStatus !== "completed")
+		.filter((task) => task.taskDueDate !== "" && task.taskStatus !== "completed")
 		.toSorted((a, b) => a.taskDueDate.localeCompare(b.taskDueDate));
+	const hasUnprioritizedTasks = openTasks.some((task) => task.taskPriority === "none");
+	const priorities = priorityOptions.filter(
+		(option) => option.value !== "none" || hasUnprioritizedTasks,
+	);
 	const columns = Array.from({ length: isWeekly ? 8 : 14 }, (_, index) => {
 		const startMs = firstMs + index * daysPerColumn * dayMs;
 		const start = toIsoDate(startMs);
@@ -78,26 +80,34 @@ export function TaskSchedule({ tasks }: { tasks: Task[] }) {
 					Scheduled tasks{" "}
 					<span className="max-sm:sr-only">{isWeekly ? "each week" : "each day"}</span>
 				</h3>
-				<fieldset aria-label="Chart range" className="flex gap-1 bg-highlight p-0.5">
-					{ranges.map(({ value, label }) => (
-						<button
-							key={value}
-							type="button"
-							aria-pressed={range === value}
-							onClick={() => setRange(value)}
+				<fieldset aria-label="Chart range" className="bg-highlight p-0.5">
+					<div className="relative grid grid-cols-2">
+						<span
+							aria-hidden="true"
 							className={cn(
-								"h-6 cursor-pointer border border-transparent px-2 font-medium outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25",
-								range === value &&
-									"border-stroke-strong bg-surface text-foreground dark:bg-stroke-strong",
+								"absolute inset-y-0 left-0 w-1/2 border border-stroke-strong bg-surface transition-transform duration-200 ease-out motion-reduce:transition-none dark:bg-stroke-strong",
+								isWeekly && "translate-x-full",
 							)}
-						>
-							{label}
-						</button>
-					))}
+						/>
+						{ranges.map(({ value, label }) => (
+							<button
+								key={value}
+								type="button"
+								aria-pressed={range === value}
+								onClick={() => setRange(value)}
+								className={cn(
+									"relative h-6 cursor-pointer px-2 font-medium outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25",
+									range === value && "text-foreground",
+								)}
+							>
+								{label}
+							</button>
+						))}
+					</div>
 				</fieldset>
 			</div>
 
-			<ul aria-label="Priorities" className="mt-2 flex gap-4">
+			<ul aria-label="Priorities" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
 				{priorities.map((priority) => (
 					<li key={priority.value} className="flex items-center gap-1.5">
 						<span className={cn("size-2 bg-current", priority.color)} />

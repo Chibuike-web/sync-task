@@ -1,13 +1,11 @@
 import { CircleCheck, CircleDashed, CircleDashedCheck, LayoutList } from "lucide-react";
-import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Header, HeaderSkeleton } from "@/components/header";
-import Overview from "@/components/overview";
-import TaskList from "@/components/task-list";
+import WorkspaceTasks from "@/components/workspace-tasks";
 import { fetchUser } from "@/lib/api/fetch-user";
 import { getSession } from "@/lib/api/get-session";
-import { sampleTasks } from "@/lib/task";
+import type { Task } from "@/lib/task";
 import { cn } from "@/lib/utils";
 
 export default function Workspace({ params }: Pick<PageProps<"/[userId]">, "params">) {
@@ -26,20 +24,21 @@ async function AuthenticatedWorkspace({ params }: Pick<PageProps<"/[userId]">, "
 	if (!session) redirect("/sign-in");
 
 	const user = await fetchUser(userId, session);
-	if (!user) redirect("/sign-in");
+	if (!user || user.id !== userId) redirect("/sign-in");
 
-	await io();
-	const tasks = sampleTasks();
+	const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/tasks`, {
+		headers: { Cookie: `token_tasks_${userId}=${session}` },
+	});
+	if (response.status === 401 || response.status === 404) redirect("/sign-in");
+	if (!response.ok) throw new Error("Could not load tasks.");
+	const { tasks }: { tasks: Task[] } = await response.json();
 
 	return (
 		<>
 			<Header user={user} />
 			<main className="mx-auto max-w-5xl px-6 pt-8 pb-16">
 				<h1 className="sr-only">Workspace</h1>
-				<Overview tasks={tasks} />
-				<div className="mt-12">
-					<TaskList tasks={tasks} />
-				</div>
+				<WorkspaceTasks key={userId} userId={userId} initialTasks={tasks} />
 			</main>
 		</>
 	);

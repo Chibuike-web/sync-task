@@ -110,8 +110,8 @@ function DropdownMenuCheckboxItem({
 			{...props}
 		>
 			{children}
-			<MenuPrimitive.CheckboxItemIndicator className="ml-auto text-foreground">
-				<CheckIcon />
+			<MenuPrimitive.CheckboxItemIndicator keepMounted className="ml-auto text-foreground">
+				<CheckIcon className="tick" />
 			</MenuPrimitive.CheckboxItemIndicator>
 		</MenuPrimitive.CheckboxItem>
 	);
