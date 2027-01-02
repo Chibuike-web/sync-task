@@ -71,3 +71,9 @@ These rules apply to every test in this project: frontend, backend, API, integra
 # Next.js
 
 This Next.js version differs from older ones, so read the guide in `node_modules/next/dist/docs/` before writing code and follow deprecation notices.
+
+## Results and verification
+
+- Show actual results with relevant data, before and after values, or screenshots. Distinguish measured outcomes from simulations and unverified claims.
+- When asked to test in Codex's in-app browser, use the bundled Browser plugin to click through the visible main app. Check for the installed browser runtime before declaring it unavailable. Do not switch browsers or substitute a separate test page.
+- Prefer explicit try/catch. Declare const response inside try, handle !response.ok first, preserve user-facing API messages and leave success last. Avoid chained catches, predeclared response variables and speculative checks.
