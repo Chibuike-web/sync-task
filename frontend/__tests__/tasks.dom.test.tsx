@@ -14,6 +14,7 @@ let api: string;
 let userId: string;
 let session: string;
 let cookie: string;
+let registrationCount = 0;
 vi.mock("next/cache", () => ({ updateTag: vi.fn<(tag: string) => void>() }));
 vi.mock("next/headers", () => ({
 	cookies: async () => ({
@@ -51,7 +52,12 @@ beforeEach(async () => {
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(credentials),
 	};
-	const registration = await fetch(api + "/sign-up", request);
+	registrationCount += 1;
+
+	const registration = await fetch(api + "/sign-up", {
+		...request,
+		headers: { ...request.headers, "X-Forwarded-For": `10.0.0.${registrationCount}` },
+	});
 	if (!registration.ok) throw new Error("Test registration failed");
 	const login = await fetch(api + "/sign-in", request);
 	if (!login.ok) throw new Error("Test sign-in failed");
