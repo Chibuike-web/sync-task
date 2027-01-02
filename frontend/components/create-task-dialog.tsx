@@ -139,7 +139,7 @@ function CreateTaskForm({
 	return (
 		<>
 			<DialogHeader className="flex-row items-center justify-start gap-2 py-2 pr-2 max-sm:h-14 max-sm:px-4">
-				<DialogTitle>Create task</DialogTitle>
+				<DialogTitle className="text-base">Create task</DialogTitle>
 				<DialogClose
 					render={
 						<Button
@@ -239,7 +239,7 @@ function CreateTaskForm({
 							finalFocus={dueDateTriggerRef}
 						>
 							<div className="flex shrink-0 items-center justify-between border-b border-stroke py-2 pr-2 pl-4">
-								<DrawerTitle>Set due date</DrawerTitle>
+								<DrawerTitle className="text-base">Set due date</DrawerTitle>
 								<DrawerClose
 									render={
 										<Button
@@ -269,7 +269,7 @@ function CreateTaskForm({
 							finalFocus={dueDateTriggerRef}
 						>
 							<DialogHeader>
-								<DialogTitle>Set due date</DialogTitle>
+								<DialogTitle className="text-base">Set due date</DialogTitle>
 							</DialogHeader>
 							<div className="min-h-0 overflow-y-auto overscroll-contain">{calendar}</div>
 						</DialogContent>
