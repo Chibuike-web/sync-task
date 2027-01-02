@@ -52,10 +52,15 @@ afterAll(async () => {
 
 type Credentials = { email: string; password: string; firstName?: string; lastName?: string };
 
-async function signIn(credentials: Credentials) {
+function randomAddress() {
+	const [first, second, third] = crypto.getRandomValues(new Uint8Array(3));
+	return `10.${first}.${second}.${third}`;
+}
+
+async function signIn(credentials: Credentials, address = randomAddress()) {
 	const response = await fetch(`${baseUrl}/sign-in`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: { "Content-Type": "application/json", "X-Forwarded-For": address },
 		body: JSON.stringify(credentials),
 	});
 
@@ -64,10 +69,10 @@ async function signIn(credentials: Credentials) {
 	return { response, body };
 }
 
-async function signUp(credentials: Credentials) {
+async function signUp(credentials: Credentials, address = randomAddress()) {
 	const response = await fetch(`${baseUrl}/sign-up`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json" },
+		headers: { "Content-Type": "application/json", "X-Forwarded-For": address },
 		body: JSON.stringify(credentials),
 	});
 	const body = await response.json();
@@ -941,4 +946,60 @@ test("legacy timestamps retain their local calendar day and a second conversion 
 		{ task_start_date: localDate, task_due_date: "", task_status: "not-started" },
 	]);
 	expect(database.run(migration).changes).toBe(0);
+});
+
+describe("Rate limiting", () => {
+	test("blocks an address after ten failed sign-ins, even with the right password", async () => {
+		const credentials = {
+			email: `guessed-${crypto.randomUUID()}@example.com`,
+			password: "right-pass",
+		};
+		expect((await signUp(credentials)).response.status).toBe(200);
+		const attacker = randomAddress();
+
+		for (let attempt = 1; attempt <= 10; attempt++) {
+			const { response } = await signIn({ ...credentials, password: "wrong-pass" }, attacker);
+			expect(response.status).toBe(401);
+		}
+
+		const { response, body } = await signIn(credentials, attacker);
+		expect(response.status).toBe(429);
+		expect(response.headers.get("retry-after")).toBeTruthy();
+		expect(response.headers.get("set-cookie")).toBeNull();
+		expect(body).toEqual({ status: "failed", error: expect.stringMatching(/too many/i) });
+
+		expect((await signIn(credentials)).response.status).toBe(200);
+	});
+
+	test("successful sign-ins do not count toward the limit", async () => {
+		const credentials = {
+			email: `regular-${crypto.randomUUID()}@example.com`,
+			password: "right-pass",
+		};
+		expect((await signUp(credentials)).response.status).toBe(200);
+		const address = randomAddress();
+
+		for (let attempt = 1; attempt <= 11; attempt++) {
+			expect((await signIn(credentials, address)).response.status).toBe(200);
+		}
+	});
+
+	test("stops an address from creating an eleventh account within the hour", async () => {
+		const address = randomAddress();
+		const newCredentials = () => ({
+			email: `bulk-${crypto.randomUUID()}@example.com`,
+			password: "password123",
+		});
+
+		for (let attempt = 1; attempt <= 10; attempt++) {
+			expect((await signUp(newCredentials(), address)).response.status).toBe(200);
+		}
+
+		const rejected = newCredentials();
+		const { response, body } = await signUp(rejected, address);
+		expect(response.status).toBe(429);
+		expect(body.error).toMatch(/too many/i);
+
+		expect((await signIn(rejected)).response.status).toBe(404);
+	});
 });

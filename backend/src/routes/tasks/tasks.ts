@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import { and, count, eq, inArray } from "drizzle-orm";
 import { type Request, type Response, Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { v4 as uuidv4 } from "uuid";
 import { authSchema, userIdSchema } from "../../../schemas/auth-schema";
 import {
@@ -22,6 +23,26 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const GOOGLE_REDIRECT_URI = process.env.REDIRECT_URI;
 const FRONTEND_URL = process.env.FRONTEND_URL;
+
+const signUpLimiter = rateLimit({
+	windowMs: 60 * 60 * 1000,
+	limit: 10,
+	standardHeaders: "draft-8",
+	legacyHeaders: false,
+	message: { status: "failed", error: "Too many sign-up attempts. Try again in an hour." },
+});
+
+const signInLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	limit: 10,
+	skipSuccessfulRequests: true,
+	standardHeaders: "draft-8",
+	legacyHeaders: false,
+	message: { status: "failed", error: "Too many sign-in attempts. Try again in 15 minutes." },
+});
+
+router.post("/sign-up", signUpLimiter);
+router.post("/sign-in", signInLimiter);
 
 function splitName(fullName: string) {
 	const trimmedName = fullName.trim();
