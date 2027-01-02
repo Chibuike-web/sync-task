@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { CalendarPlus, Plus, X } from "lucide-react";
 import { type RefObject, useRef, useState, useTransition } from "react";
+import { CollapsingError } from "@/components/collapsing-error";
 import { DoubleDateCalendar } from "@/components/double-date-calendar";
 import { PropertyMenu } from "@/components/property-menu";
 import { Button } from "@/components/ui/button";
@@ -179,11 +180,13 @@ function CreateTaskForm({
 				/>
 			</div>
 
-			{createError && (
-				<p className="px-4 text-danger max-sm:px-6 max-sm:pb-2" role="alert">
-					{createError}
-				</p>
-			)}
+			<CollapsingError message={createError}>
+				{(message) => (
+					<p className="px-4 text-danger max-sm:px-6 max-sm:pb-2" role="alert">
+						{message}
+					</p>
+				)}
+			</CollapsingError>
 
 			<div
 				inert={isCreating}

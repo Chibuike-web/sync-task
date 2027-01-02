@@ -3,6 +3,7 @@
 import { LogOut, Settings, SunMoon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { CollapsingError } from "@/components/collapsing-error";
 import { PendingDots } from "@/components/pending-dots";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Button } from "@/components/ui/button";
@@ -94,11 +95,13 @@ export function AccountMenu({ user }: { user: User }) {
 							)}
 							Sign out
 						</button>
-						{signOutError && (
-							<p role="alert" className="px-3 pt-1 pb-2 text-xs font-medium text-danger">
-								{signOutError}
-							</p>
-						)}
+						<CollapsingError message={signOutError}>
+							{(message) => (
+								<p role="alert" className="px-3 pt-1 pb-2 text-xs font-medium text-danger">
+									{message}
+								</p>
+							)}
+						</CollapsingError>
 					</div>
 				</DrawerContent>
 			</Drawer>
@@ -138,11 +141,13 @@ export function AccountMenu({ user }: { user: User }) {
 					)}
 					Sign out
 				</DropdownMenuItem>
-				{signOutError && (
-					<p role="alert" className="px-2 pt-1 pb-2 text-xs font-medium text-danger">
-						{signOutError}
-					</p>
-				)}
+				<CollapsingError message={signOutError}>
+					{(message) => (
+						<p role="alert" className="px-2 pt-1 pb-2 text-xs font-medium text-danger">
+							{message}
+						</p>
+					)}
+				</CollapsingError>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

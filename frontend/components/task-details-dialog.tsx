@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Check, Copy, X } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
+import { CollapsingError } from "@/components/collapsing-error";
 import { DoubleDateCalendar } from "@/components/double-date-calendar";
 import { PropertyMenu } from "@/components/property-menu";
 import { Button } from "@/components/ui/button";
@@ -531,11 +532,13 @@ function TaskDetails({
 					</section>
 				</div>
 			</div>
-			{saveError && (
-				<p role="alert" className="px-5 text-danger">
-					{saveError}
-				</p>
-			)}
+			<CollapsingError message={saveError}>
+				{(message) => (
+					<p role="alert" className="px-5 text-danger">
+						{message}
+					</p>
+				)}
+			</CollapsingError>
 			<DialogFooter className="flex-row border-t border-stroke max-sm:px-6">
 				<Dialog>
 					<DialogTrigger

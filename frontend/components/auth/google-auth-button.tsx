@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import GoogleIcon from "@/app/(auth)/icons/google-icon";
+import { CollapsingError } from "@/components/collapsing-error";
 import { PendingDots } from "@/components/pending-dots";
 import { Button } from "@/components/ui/button";
 
@@ -54,7 +55,9 @@ export default function GoogleAuthButton() {
 				)}
 				<span className="leading-0">Google</span>
 			</Button>
-			{error && <p className="mt-1.5 text-xs font-medium text-danger">{error}</p>}
+			<CollapsingError message={error}>
+				{(message) => <p className="mt-1.5 text-xs font-medium text-danger">{message}</p>}
+			</CollapsingError>
 		</div>
 	);
 }
