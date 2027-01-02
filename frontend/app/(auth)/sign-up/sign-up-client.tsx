@@ -5,6 +5,7 @@ import { Eye, EyeOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
 import { useForm } from "react-hook-form";
+import { CollapsingError } from "@/components/collapsing-error";
 import { PendingDots } from "@/components/pending-dots";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,22 +63,24 @@ export default function SignUpClient() {
 
 	return (
 		<>
-			{signUpError && (
-				<div
-					role="alert"
-					className="mb-5 flex items-center justify-between gap-2 border border-danger/25 bg-danger-surface px-3 py-2.5 text-[13px] font-medium text-danger"
-				>
-					{signUpError}
-					<button
-						type="button"
-						aria-label="Dismiss error"
-						onClick={() => setSignUpError("")}
-						className="shrink-0 text-danger/70 outline-none hover:text-danger"
+			<CollapsingError message={signUpError}>
+				{(message) => (
+					<div
+						role="alert"
+						className="mb-5 flex items-center justify-between gap-2 border border-danger/25 bg-danger-surface px-3 py-2.5 text-[13px] font-medium text-danger"
 					>
-						<X className="size-4" />
-					</button>
-				</div>
-			)}
+						{message}
+						<button
+							type="button"
+							aria-label="Dismiss error"
+							onClick={() => setSignUpError("")}
+							className="shrink-0 text-danger/70 outline-none hover:text-danger"
+						>
+							<X className="size-4" />
+						</button>
+					</div>
+				)}
+			</CollapsingError>
 			<form onSubmit={handleSubmit(onSubmit)} onChange={() => signUpError && setSignUpError("")}>
 				<div className="mb-6 flex w-full flex-col gap-6 sm:flex-row sm:gap-2">
 					<div className="min-w-0 flex-1">
@@ -98,11 +101,13 @@ export default function SignUpClient() {
 							aria-invalid={!!errors.firstName}
 							placeholder="Enter your first name"
 						/>
-						{errors.firstName && (
-							<p id="first-name-error" className="mt-1.5 text-sm font-medium text-danger">
-								{errors.firstName.message}
-							</p>
-						)}
+						<CollapsingError message={errors.firstName?.message}>
+							{(message) => (
+								<p id="first-name-error" className="mt-1.5 text-sm font-medium text-danger">
+									{message}
+								</p>
+							)}
+						</CollapsingError>
 					</div>
 					<div className="min-w-0 flex-1">
 						<div className="mb-2 flex items-center gap-1.5">
@@ -122,11 +127,13 @@ export default function SignUpClient() {
 							aria-describedby={errors.lastName ? "last-name-error" : "lastName-optional"}
 							aria-invalid={!!errors.lastName}
 						/>
-						{errors.lastName && (
-							<p id="last-name-error" className="mt-1.5 text-sm font-medium text-danger">
-								{errors.lastName.message}
-							</p>
-						)}
+						<CollapsingError message={errors.lastName?.message}>
+							{(message) => (
+								<p id="last-name-error" className="mt-1.5 text-sm font-medium text-danger">
+									{message}
+								</p>
+							)}
+						</CollapsingError>
 					</div>
 				</div>
 				<div className="mb-6">
@@ -147,11 +154,13 @@ export default function SignUpClient() {
 						aria-invalid={!!errors.email}
 						aria-describedby="email-error"
 					/>
-					{errors.email && (
-						<p id="email-error" className="mt-1.5 text-sm font-medium text-danger">
-							{errors.email.message}
-						</p>
-					)}
+					<CollapsingError message={errors.email?.message}>
+						{(message) => (
+							<p id="email-error" className="mt-1.5 text-sm font-medium text-danger">
+								{message}
+							</p>
+						)}
+					</CollapsingError>
 				</div>
 
 				<div className="mb-8 relative">
@@ -185,11 +194,13 @@ export default function SignUpClient() {
 						</button>
 					</div>
 
-					{errors.password && (
-						<p id="password-error" className="mt-1.5 text-sm font-medium text-danger">
-							{errors.password.message}
-						</p>
-					)}
+					<CollapsingError message={errors.password?.message}>
+						{(message) => (
+							<p id="password-error" className="mt-1.5 text-sm font-medium text-danger">
+								{message}
+							</p>
+						)}
+					</CollapsingError>
 				</div>
 
 				<Button className="w-full" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>

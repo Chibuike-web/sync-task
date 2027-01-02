@@ -5,6 +5,7 @@ import { Eye, EyeOff, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
 import { useForm } from "react-hook-form";
+import { CollapsingError } from "@/components/collapsing-error";
 import { PendingDots } from "@/components/pending-dots";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,22 +53,24 @@ export default function SignInClient() {
 
 	return (
 		<>
-			{signInError && (
-				<div
-					role="alert"
-					className="mb-5 flex items-center justify-between gap-2 border border-danger/25 bg-danger-surface px-3 py-2.5 text-[13px] font-medium text-danger"
-				>
-					{signInError}
-					<button
-						type="button"
-						aria-label="Dismiss error"
-						onClick={() => setSignInError("")}
-						className="shrink-0 text-danger/70 outline-none hover:text-danger"
+			<CollapsingError message={signInError}>
+				{(message) => (
+					<div
+						role="alert"
+						className="mb-5 flex items-center justify-between gap-2 border border-danger/25 bg-danger-surface px-3 py-2.5 text-[13px] font-medium text-danger"
 					>
-						<X className="size-4" />
-					</button>
-				</div>
-			)}
+						{message}
+						<button
+							type="button"
+							aria-label="Dismiss error"
+							onClick={() => setSignInError("")}
+							className="shrink-0 text-danger/70 outline-none hover:text-danger"
+						>
+							<X className="size-4" />
+						</button>
+					</div>
+				)}
+			</CollapsingError>
 			<form onSubmit={handleSubmit(onSubmit)} onChange={() => signInError && setSignInError("")}>
 				<div className="mb-4">
 					<div className="mb-2 flex items-center gap-1.5">
@@ -87,11 +90,13 @@ export default function SignInClient() {
 						aria-describedby="email-error"
 						aria-invalid={!!errors.email}
 					/>
-					{errors.email && (
-						<p id="email-error" className="mt-1.5 text-sm font-medium text-danger">
-							{errors.email.message}
-						</p>
-					)}
+					<CollapsingError message={errors.email?.message}>
+						{(message) => (
+							<p id="email-error" className="mt-1.5 text-sm font-medium text-danger">
+								{message}
+							</p>
+						)}
+					</CollapsingError>
 				</div>
 
 				<div className="mb-8 relative">
@@ -125,11 +130,13 @@ export default function SignInClient() {
 						</button>
 					</div>
 
-					{errors.password && (
-						<p id="password-error" className="mt-1.5 text-sm font-medium text-danger">
-							{errors.password.message}
-						</p>
-					)}
+					<CollapsingError message={errors.password?.message}>
+						{(message) => (
+							<p id="password-error" className="mt-1.5 text-sm font-medium text-danger">
+								{message}
+							</p>
+						)}
+					</CollapsingError>
 				</div>
 
 				<Button className="w-full" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>

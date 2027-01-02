@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useOptimistic, useState } from "react";
+import { CollapsingError } from "@/components/collapsing-error";
 import { createTask } from "@/lib/api/create-task";
 import { updateTask } from "@/lib/api/update-task";
 import { completeTasks } from "@/lib/api/complete-tasks";
@@ -151,17 +152,22 @@ export default function WorkspaceTasks({
 					onDelete={handleDeleteTasks}
 				/>
 			</div>
-			{taskError && (
-				<div
-					role="alert"
-					className="fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-3rem)] -translate-x-1/2 items-center gap-4 bg-surface p-4 text-danger shadow-lg"
-				>
-					{taskError}
-					<button type="button" onClick={() => setTaskError("")}>
-						Dismiss
-					</button>
-				</div>
-			)}
+			<CollapsingError
+				message={taskError}
+				className={cn(
+					"fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-3rem)] -translate-x-1/2",
+					taskError && "shadow-lg",
+				)}
+			>
+				{(message) => (
+					<div role="alert" className="flex items-center gap-4 bg-surface p-4 text-danger">
+						{message}
+						<button type="button" onClick={() => setTaskError("")}>
+							Dismiss
+						</button>
+					</div>
+				)}
+			</CollapsingError>
 		</>
 	);
 }

@@ -3,6 +3,7 @@
 import { Lock, Pencil } from "lucide-react";
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
+import { CollapsingError } from "@/components/collapsing-error";
 import { PendingDots } from "@/components/pending-dots";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Button } from "@/components/ui/button";
@@ -166,22 +167,26 @@ export function AccountSettings({ user }: { user: User }) {
 						Change password
 					</Button>
 				</SettingRow>
-				<SettingRow label="This device">
-					<Button
-						variant="outline"
-						disabled={isSigningOut}
-						onClick={handleSignOut}
-						className="border-stroke-strong"
-					>
-						{isSigningOut && <PendingDots />}
-						Sign out
-					</Button>
-				</SettingRow>
-				{signOutError && (
-					<p role="alert" className="text-right text-[13px] font-medium text-danger">
-						{signOutError}
-					</p>
-				)}
+				<div>
+					<SettingRow label="This device">
+						<Button
+							variant="outline"
+							disabled={isSigningOut}
+							onClick={handleSignOut}
+							className="border-stroke-strong"
+						>
+							{isSigningOut && <PendingDots />}
+							Sign out
+						</Button>
+					</SettingRow>
+					<CollapsingError message={signOutError}>
+						{(message) => (
+							<p role="alert" className="pt-4 text-right text-[13px] font-medium text-danger">
+								{message}
+							</p>
+						)}
+					</CollapsingError>
+				</div>
 			</SettingSection>
 
 			<SettingSection title="Delete account">
