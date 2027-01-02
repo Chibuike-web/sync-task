@@ -44,7 +44,7 @@ async function AuthenticatedWorkspace({ params }: Pick<PageProps<"/[userId]">, "
 	return (
 		<>
 			<Header user={user} />
-			<main className="mx-auto max-w-5xl px-6 pt-8 pb-16">
+			<main className="mx-auto max-w-5xl px-4 pt-4 pb-16 sm:px-6 sm:pt-8">
 				<h1 className="sr-only">Workspace</h1>
 				<WorkspaceTasks key={userId} userId={userId} initialTasks={tasks} />
 			</main>
@@ -57,7 +57,7 @@ function WorkspaceSkeleton() {
 		<>
 			<HeaderSkeleton />
 			<main
-				className="mx-auto max-w-5xl px-6 pt-8 pb-16"
+				className="mx-auto max-w-5xl px-4 pt-4 pb-16 sm:px-6 sm:pt-8"
 				aria-busy="true"
 				aria-label="Loading workspace"
 			>

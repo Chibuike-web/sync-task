@@ -28,7 +28,7 @@ async function AuthenticatedAccount({ params }: Pick<PageProps<"/[userId]/accoun
 	return (
 		<>
 			<Header user={user} />
-			<main className="mx-auto max-w-5xl px-6 pt-8 pb-16">
+			<main className="mx-auto max-w-5xl px-4 pt-4 pb-16 sm:px-6 sm:pt-8">
 				<Link
 					href={`/${user.id}`}
 					className="inline-flex items-center gap-2 font-medium text-sub outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/25"
@@ -48,7 +48,7 @@ function AccountSkeleton() {
 		<>
 			<HeaderSkeleton />
 			<main
-				className="mx-auto max-w-5xl px-6 pt-8 pb-16"
+				className="mx-auto max-w-5xl px-4 pt-4 pb-16 sm:px-6 sm:pt-8"
 				aria-busy="true"
 				aria-label="Loading account"
 			>

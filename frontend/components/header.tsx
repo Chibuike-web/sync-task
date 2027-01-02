@@ -26,7 +26,7 @@ export function HeaderSkeleton() {
 function HeaderFrame({ children }: { children: ReactNode }) {
 	return (
 		<header className="border-b border-stroke bg-surface">
-			<div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
+			<div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
 				<span className="text-lg font-semibold tracking-[-0.03em]">
 					SyncTask<span className="text-primary">.</span>
 				</span>

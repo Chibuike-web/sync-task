@@ -9,7 +9,7 @@ export default function NotFound() {
 	const userId = usePathname().split("/")[1];
 
 	return (
-		<main className="grid min-h-screen place-items-center bg-canvas px-6 py-16">
+		<main className="grid min-h-screen place-items-center bg-canvas p-4 sm:px-6 sm:py-16">
 			<div className="w-full max-w-sm text-center">
 				<div className="mb-8">
 					<PageNotFoundIllustration />

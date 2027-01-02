@@ -15,7 +15,7 @@ export default function AuthShell({
 	children: React.ReactNode;
 }) {
 	return (
-		<main className="grid min-h-screen place-items-center bg-canvas px-6 py-16">
+		<main className="grid min-h-screen place-items-center bg-canvas p-4 sm:px-6 sm:py-16">
 			<div className="w-full max-w-[450px]">
 				<div className="mb-6 flex items-center justify-center gap-2.5">
 					<span className="text-lg font-semibold tracking-[-0.03em]">
@@ -23,7 +23,7 @@ export default function AuthShell({
 					</span>
 				</div>
 
-				<div className="border border-stroke bg-surface px-6 py-8 shadow-xs">
+				<div className="border border-stroke bg-surface px-4 py-6 shadow-xs sm:px-6 sm:py-8">
 					<div className="text-center">
 						<h1 className="text-foreground text-xl font-semibold tracking-[-0.02em]">{title}</h1>
 						<p className="mt-1.5 text-sub">{subtitle}</p>

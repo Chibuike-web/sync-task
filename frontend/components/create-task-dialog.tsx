@@ -138,8 +138,8 @@ function CreateTaskForm({
 
 	return (
 		<>
-			<DialogHeader className="flex-row items-center justify-start gap-2 py-2 pr-2 max-sm:h-14 max-sm:px-6">
-				<DialogTitle>Create task</DialogTitle>
+			<DialogHeader className="flex-row items-center justify-start gap-2 py-2 pr-2 max-sm:h-14 max-sm:px-4">
+				<DialogTitle className="text-base">Create task</DialogTitle>
 				<DialogClose
 					render={
 						<Button
@@ -158,7 +158,7 @@ function CreateTaskForm({
 				</Button>
 			</DialogHeader>
 
-			<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 max-sm:px-6">
+			<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
 				<input
 					readOnly={isCreating}
 					ref={nameInputRef}
@@ -180,14 +180,14 @@ function CreateTaskForm({
 			</div>
 
 			{createError && (
-				<p className="px-4 text-danger max-sm:px-6 max-sm:pb-2" role="alert">
+				<p className="px-4 text-danger max-sm:pb-2" role="alert">
 					{createError}
 				</p>
 			)}
 
 			<div
 				inert={isCreating}
-				className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-2 max-sm:border-t max-sm:border-stroke max-sm:bg-canvas max-sm:px-6 max-sm:py-3"
+				className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-2 max-sm:border-t max-sm:border-stroke max-sm:bg-canvas max-sm:py-3"
 			>
 				<PropertyMenu
 					label="Status"
@@ -239,7 +239,7 @@ function CreateTaskForm({
 							finalFocus={dueDateTriggerRef}
 						>
 							<div className="flex shrink-0 items-center justify-between border-b border-stroke py-2 pr-2 pl-4">
-								<DrawerTitle>Set due date</DrawerTitle>
+								<DrawerTitle className="text-base">Set due date</DrawerTitle>
 								<DrawerClose
 									render={
 										<Button
@@ -269,7 +269,7 @@ function CreateTaskForm({
 							finalFocus={dueDateTriggerRef}
 						>
 							<DialogHeader>
-								<DialogTitle>Set due date</DialogTitle>
+								<DialogTitle className="text-base">Set due date</DialogTitle>
 							</DialogHeader>
 							<div className="min-h-0 overflow-y-auto overscroll-contain">{calendar}</div>
 						</DialogContent>
